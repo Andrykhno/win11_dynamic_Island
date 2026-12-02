@@ -167,8 +167,10 @@ public sealed class RgbService : IDisposable
         MMDeviceEnumerator? en = null;
         MMDevice? dev = null;
         var devAt = DateTime.MinValue;
-        double level = 0;
-        StartLoop(devices, brightness, 33, 0.6, () =>
+        double avg = 0, flash = 0;
+        // The brightness slider is the level between beats; beats always go to full brightness.
+        var floor = Math.Clamp(brightness, 0.02, 0.6);
+        StartLoop(devices, 1.0, 25, 0.85, () =>
         {
             float peak = 0;
             try
@@ -184,9 +186,13 @@ public sealed class RgbService : IDisposable
                 peak = dev.AudioMeterInformation.MasterPeakValue;
             }
             catch { dev = null; }
-            // fast attack, slow release; never fully dark
-            level = Math.Max(peak, level * 0.86);
-            var k = 0.08 + 0.92 * Math.Min(1, level * 1.6);
+            // Onsets: how far the current peak jumps above the recent average loudness.
+            avg += (peak - avg) * 0.04;
+            var onset = Math.Max(0, peak - avg * 1.15);
+            // A jump fires a full flash that fades quickly; steady sound only gives a soft glow.
+            flash = Math.Max(Math.Min(1, onset * 5), flash * 0.72);
+            var glow = Math.Min(1, peak * 1.2) * 0.35;
+            var k = floor + (1 - floor) * Math.Min(1, Math.Max(flash, glow));
             return ((byte)(r * k), (byte)(g * k), (byte)(b * k));
         });
     }

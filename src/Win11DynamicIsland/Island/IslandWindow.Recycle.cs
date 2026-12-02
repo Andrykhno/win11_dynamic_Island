@@ -54,7 +54,7 @@ public partial class IslandWindow
         DropText.Text = n == files.Length
             ? (n == 1 ? "В корзине: " + Path.GetFileName(files[0].TrimEnd('\\')) : $"В корзине: {n} шт.")
             : $"Удалено {n} из {files.Length}";
-        _dropMsgUntil = DateTime.Now.AddSeconds(2.5);
+        _dropMsgUntil = DateTime.Now.AddSeconds(1.25);
         Reevaluate();
         if (_expanded && _tab == "home") RefreshControls();
     }

@@ -40,6 +40,8 @@ public sealed class AppSettings
     public List<string> RgbExcluded { get; set; } = new();
     /// <summary>Подсветка повторяет цвет экрана.</summary>
     public bool RgbScreen { get; set; }
+    /// <summary>С какого монитора брать цвет (\\.\DISPLAYn). Пусто — основной.</summary>
+    public string RgbScreenDevice { get; set; } = "";
 
     // Свой ночной свет (цветовая кривая)
     public bool NightOn { get; set; }

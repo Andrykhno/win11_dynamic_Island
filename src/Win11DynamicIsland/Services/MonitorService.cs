@@ -9,6 +9,7 @@ public sealed class MonitorInfo
     public IntPtr Physical { get; init; }
     /// <summary>Имя устройства Windows (\\.\DISPLAY1) — для цветовой кривой.</summary>
     public string Device { get; init; } = "";
+    public bool IsPrimary { get; init; }
     public bool Supported { get; set; }
     public int Min { get; set; }
     public int Max { get; set; } = 100;
@@ -51,6 +52,7 @@ public sealed class MonitorService : IDisposable
                     Name = !string.IsNullOrWhiteSpace(friendly) ? friendly! : $"Монитор {index}",
                     Physical = arr[i].hPhysicalMonitor,
                     Device = mi.szDevice,
+                    IsPrimary = (mi.dwFlags & 1) != 0,
                 };
                 if (GetMonitorBrightness(m.Physical, out var min, out var cur, out var max))
                 {

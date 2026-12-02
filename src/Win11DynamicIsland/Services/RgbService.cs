@@ -157,7 +157,7 @@ public sealed class RgbService : IDisposable
 
     public bool ScreenSyncRunning => _sync != null;
 
-    public void StartScreenSync(IReadOnlyList<int> devices, double brightness)
+    public void StartScreenSync(IReadOnlyList<int> devices, double brightness, Func<string?> monitor)
     {
         StopScreenSync();
         var cts = new CancellationTokenSource();
@@ -179,7 +179,7 @@ public sealed class RgbService : IDisposable
                 while (await timer.WaitForNextTickAsync(cts.Token))
                 {
                     if (_client?.Connected != true) continue;
-                    var (r, g, b) = ScreenColor.Sample();
+                    var (r, g, b) = ScreenColor.Sample(monitor());
                     // плавно, без мигания
                     cr += (r - cr) * 0.35; cg += (g - cg) * 0.35; cb += (b - cb) * 0.35;
                     var c = new Color((byte)(cr * brightness), (byte)(cg * brightness), (byte)(cb * brightness));

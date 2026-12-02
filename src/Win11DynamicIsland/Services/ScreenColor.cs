@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Win11DynamicIsland.Core;
 
 namespace Win11DynamicIsland.Services;
@@ -9,10 +9,9 @@ public static class ScreenColor
     private const int W = 32, H = 18;
     private static readonly int[] Px = new int[W * H];
 
-    public static (byte R, byte G, byte B) Sample()
+    public static (byte R, byte G, byte B) Sample(string? device = null)
     {
-        var mi = Native.PrimaryMonitor();
-        var r = mi.rcMonitor;
+        var r = MonitorRect(device);
         var screen = GetDC(IntPtr.Zero);
         var mem = CreateCompatibleDC(screen);
         var bi = new BITMAPINFO { biSize = Marshal.SizeOf<BITMAPINFO>(), biWidth = W, biHeight = -H, biPlanes = 1, biBitCount = 32 };
@@ -51,6 +50,37 @@ public static class ScreenColor
         static byte C(double v) => (byte)Math.Clamp(Math.Round(v), 0, 255);
         return (C(ar), C(ag), C(ab));
     }
+
+    /// <summary>Прямоугольник монитора по имени устройства (\\.\DISPLAY1); если не найден — основной.</summary>
+    private static Native.RECT MonitorRect(string? device)
+    {
+        Native.RECT? found = null;
+        if (!string.IsNullOrEmpty(device))
+        {
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (h, _, _, _) =>
+            {
+                var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+                if (GetMonitorInfo(h, ref mi) && string.Equals(mi.szDevice, device, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = mi.rcMonitor;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+        return found ?? Native.PrimaryMonitor().rcMonitor;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFOEX
+    {
+        public int cbSize; public Native.RECT rcMonitor; public Native.RECT rcWork; public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice;
+    }
+
+    private delegate bool MonitorEnumProc(IntPtr hMon, IntPtr hdc, IntPtr rect, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc proc, IntPtr data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr hMon, ref MONITORINFOEX mi);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BITMAPINFO

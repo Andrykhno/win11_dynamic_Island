@@ -192,6 +192,7 @@ public partial class IslandWindow
 
         var monitorsTask = App.Monitors.RefreshAsync();
         var ok = await App.Rgb.ConnectAsync();
+        await monitorsTask; // названия мониторов нужны для выбора экрана
         RgbSkel.Visibility = Visibility.Collapsed;
         if (ok) BuildRgb();
         else ShowRgbOffline();
@@ -257,6 +258,8 @@ public partial class IslandWindow
             RgbSwatches.Children.Add(b);
         }
 
+        BuildScreenPick();
+
         RgbDevices.Children.Clear();
         if (App.Rgb.Devices.Count == 0)
         {
@@ -308,6 +311,25 @@ public partial class IslandWindow
         _ => "Устройство",
     };
 
+    /// <summary>Выбор монитора для режима «Экран».</summary>
+    private void BuildScreenPick()
+    {
+        var s = SettingsStore.Current;
+        var mons = App.Monitors.Monitors.GroupBy(m => m.Device).Select(g => g.First()).ToList();
+        RgbScreenRow.Visibility = s.RgbOn && s.RgbScreen && mons.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RgbScreenPick.Children.Clear();
+        var current = string.IsNullOrEmpty(s.RgbScreenDevice)
+            ? mons.FirstOrDefault(m => m.IsPrimary)?.Device ?? mons.FirstOrDefault()?.Device
+            : s.RgbScreenDevice;
+        foreach (var m in mons)
+        {
+            var rb = new RadioButton { Content = new TextBlock { Text = m.Name }, GroupName = "rgbscreen", IsChecked = m.Device == current, Tag = m.Device };
+            rb.SetResourceReference(StyleProperty, "TabButton");
+            rb.Checked += (_, _) => SettingsStore.Update(st => st.RgbScreenDevice = (string)rb.Tag);
+            RgbScreenPick.Children.Add(rb);
+        }
+    }
+
     private Button ModeSwatch(string icon, string tip, bool selected, Func<Task> click)
     {
         var sw = new Border
@@ -344,7 +366,7 @@ public partial class IslandWindow
             var ids = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
             var excluded = App.Rgb.Devices.Where(d => s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
             if (excluded.Count > 0) await App.Rgb.SetColorAsync(excluded, 0, 0, 0);
-            App.Rgb.StartScreenSync(ids, Math.Clamp(s.RgbBrightness, 0, 100) / 100.0);
+            App.Rgb.StartScreenSync(ids, Math.Clamp(s.RgbBrightness, 0, 100) / 100.0, () => SettingsStore.Current.RgbScreenDevice);
             return;
         }
         var c = ThemeManager.ParseColor(s.RgbColor) ?? Colors.White;

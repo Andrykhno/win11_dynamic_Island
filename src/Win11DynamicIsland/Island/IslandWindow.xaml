@@ -425,7 +425,13 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition/>
                                     </Grid.RowDefinitions>
-                                    <WrapPanel x:Name="RgbSwatches"/>
+                                    <StackPanel>
+                                        <WrapPanel x:Name="RgbSwatches"/>
+                                        <StackPanel x:Name="RgbScreenRow" Orientation="Horizontal" Margin="0,4,0,0" Visibility="Collapsed">
+                                            <TextBlock Text="Экран:" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                                            <StackPanel x:Name="RgbScreenPick" Orientation="Horizontal"/>
+                                        </StackPanel>
+                                    </StackPanel>
                                     <Grid Grid.Row="1" Margin="0,10,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="96"/>

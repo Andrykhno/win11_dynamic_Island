@@ -405,6 +405,18 @@ public partial class IslandWindow
         await SetRgbColor($"#{c.Value.R:X2}{c.Value.G:X2}{c.Value.B:X2}");
     }
 
+    /// <summary>Введён полный HEX — применяем сразу, без кнопки.</summary>
+    private async void RgbHex_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_updatingRgb || !RgbHex.IsKeyboardFocused) return;
+        var c = ThemeManager.ParseColor(RgbHex.Text);
+        if (c == null) return;
+        var hex = $"#{c.Value.R:X2}{c.Value.G:X2}{c.Value.B:X2}";
+        if (string.Equals(hex, SettingsStore.Current.RgbColor, StringComparison.OrdinalIgnoreCase) && !SettingsStore.Current.RgbScreen) return;
+        SettingsStore.Update(s => { s.RgbColor = hex; s.RgbOn = true; s.RgbScreen = false; });
+        await ApplyRgbAsync();
+    }
+
     private void RgbHex_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) RgbHex_Apply(sender, e);

@@ -217,7 +217,7 @@
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <StackPanel x:Name="HomeNow" HorizontalAlignment="Center">
-                                        <Border Width="96" Height="96" CornerRadius="2" Background="{DynamicResource SurfaceBrush}" HorizontalAlignment="Center">
+                                        <Border Width="150" Height="150" CornerRadius="2" Background="{DynamicResource SurfaceBrush}" HorizontalAlignment="Center">
                                             <Grid>
                                                 <ui:Glyph Data="{StaticResource I.Music}" Width="26" Height="26" Stroke="{DynamicResource MutedBrush}"/>
                                                 <Image x:Name="HomeCover" Stretch="UniformToFill"/>
@@ -439,8 +439,7 @@
                                             <ColumnDefinition/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBox x:Name="RgbHex" Style="{StaticResource Field}" MaxLength="7" KeyDown="RgbHex_KeyDown"/>
-                                        <Button Grid.Column="1" Content="Применить" Margin="8,0,0,0" Style="{StaticResource SurfaceButton}" Click="RgbHex_Apply"/>
+                                        <TextBox x:Name="RgbHex" Style="{StaticResource Field}" MaxLength="7" KeyDown="RgbHex_KeyDown" TextChanged="RgbHex_TextChanged" ToolTip="HEX, применяется сразу"/>
                                         <Button x:Name="RgbPower" Grid.Column="3" Style="{StaticResource SurfaceButton}" Click="RgbPower_Click" Content="Выключить"/>
                                     </Grid>
                                     <Grid Grid.Row="2" Margin="0,12,0,0">
@@ -533,8 +532,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="Свой цвет" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                <TextBox x:Name="AccentHex" Grid.Column="1" Style="{StaticResource Field}" MaxLength="7" KeyDown="AccentHex_KeyDown"/>
-                                <Button Grid.Column="2" Content="Применить" Margin="8,0,0,0" Style="{StaticResource SurfaceButton}" Click="AccentHex_Apply"/>
+                                <TextBox x:Name="AccentHex" Grid.Column="1" Style="{StaticResource Field}" MaxLength="7" KeyDown="AccentHex_KeyDown" TextChanged="AccentHex_TextChanged" ToolTip="HEX, применяется сразу"/>
                             </Grid>
                                     </StackPanel>
                                 </StackPanel>

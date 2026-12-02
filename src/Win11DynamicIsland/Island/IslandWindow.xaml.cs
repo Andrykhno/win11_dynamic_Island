@@ -1103,6 +1103,16 @@ public partial class IslandWindow : Window
         SettingsStore.Update(s => s.Accent = hex);
     }
 
+    private void AccentHex_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!AccentHex.IsKeyboardFocused) return;
+        var c = ThemeManager.ParseColor(AccentHex.Text);
+        if (c == null) return;
+        var hex = $"#{c.Value.R:X2}{c.Value.G:X2}{c.Value.B:X2}";
+        if (!string.Equals(hex, SettingsStore.Current.Accent, StringComparison.OrdinalIgnoreCase))
+            SettingsStore.Update(s => s.Accent = hex);
+    }
+
     private void AccentHex_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) AccentHex_Apply(sender, e);

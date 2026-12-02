@@ -505,6 +505,38 @@
                             </Grid>
                         </Grid>
 
+                        <!-- OUTPUT DEVICE: full-size picker over the tab content -->
+                        <Grid x:Name="OutputPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Glyph Data="{StaticResource I.Headphones}" Width="20" Height="20" VerticalAlignment="Center"/>
+                                    <StackPanel Margin="12,0,0,0">
+                                        <TextBlock Text="Устройство вывода" Style="{StaticResource PanelTitle}"/>
+                                        <TextBlock Text="Звук пойдёт на выбранное устройство" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Content="Готово" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource SurfaceButton}" Padding="16,6" Click="OutputDone_Click"/>
+                            </Grid>
+                            <ScrollViewer Grid.Row="1" Margin="0,14,0,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <UniformGrid x:Name="OutputList" Columns="2" VerticalAlignment="Top"/>
+                            </ScrollViewer>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="44"/>
+                                </Grid.ColumnDefinitions>
+                                <ui:Glyph Data="{StaticResource I.Volume}" VerticalAlignment="Center"/>
+                                <Slider x:Name="OutVol" Grid.Column="1" Margin="12,0" Style="{StaticResource ThinSlider}" Minimum="0" Maximum="100" ValueChanged="Volume_Changed"/>
+                                <TextBlock x:Name="OutVolText" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+                            </Grid>
+                        </Grid>
+
                         <!-- SETTINGS -->
                         <Grid x:Name="SettingsTab" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>

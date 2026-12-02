@@ -6,6 +6,16 @@ It never injects into `explorer.exe` and never patches system files: everything 
 
 The interface is available in **Russian and English** (Settings → Language).
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Light](docs/screenshots/light.png) |
+| **Home:** weather, toggles, now playing, output device and volume | **Light:** PC lighting through OpenRGB and monitor brightness |
+| ![System](docs/screenshots/system.png) | ![Output device](docs/screenshots/output-device.png) |
+| **System:** CPU, RAM and AMD GPU sensors | **Output device:** pick where the sound plays |
+| ![Settings](docs/screenshots/settings.png) | ![Capsule](docs/screenshots/capsule.png) ![Game mode](docs/screenshots/game-mode.png) |
+| **Settings:** language, autostart, data and admin setup | **Capsule** at rest and in **game mode** |
 ## Features
 
 **Island**
@@ -15,7 +25,7 @@ The interface is available in **Russian and English** (Settings → Language).
 - Drop files or folders on the island to move them to the recycle bin (restorable). The desktop recycle bin icon is hidden and can be brought back in Settings.
 
 **Expanded island** (click the capsule, close with Esc or a click outside)
-- **Home:** compact weather; toggles for Wi-Fi, Bluetooth, dark theme, microphone, night light (with a strength slider), recycle bin and empty bin (right-click opens the matching Windows settings page); now playing with previous, play/pause, next and repeat (left click: off → playlist → song, right click goes back); volume.
+- **Home:** compact weather; toggles for Wi-Fi, Bluetooth, dark theme, microphone, night light (with a strength slider), recycle bin and empty bin (right-click opens the matching Windows settings page); now playing with previous, play/pause, next and repeat (left click: off → playlist → song, right click goes back); output device picker; volume.
 - **Music:** cover, seek bar, controls, volume, "open player", synced lyrics from lrclib.net with the current line highlighted (click a line to jump to it). Without lyrics the player takes the whole tab.
 - **Light:** PC lighting through OpenRGB: Off, Screen mode (the lighting follows the color of the chosen monitor), a color palette, HEX, brightness and per-device on/off. Monitor brightness 0–100%: the upper 70% drive the monitor backlight over DDC/CI, the lower 30% dim the picture further with the gamma ramp.
 - **System:** CPU load with a one-minute graph, RAM, and AMD GPU load, temperature, hotspot, memory temperature, VRAM, power, fan and clock (read from the driver via ADL, no elevation). A replacement for the laggy Alt+R overlay.
@@ -40,7 +50,7 @@ The interface is available in **Russian and English** (Settings → Language).
 
 The installer copies the app to `%LOCALAPPDATA%\Programs\Win11DynamicIsland`, adds a Start menu shortcut, an entry in Settings → Apps (uninstall from there) and autostart, then launches it. No administrator rights are required.
 
-Other switches: `--uninstall`, `--exit` (close the running copy), `--restore` (only restore the taskbar), `--snapshot <folder> [--bg <image>] [--en]` (render every island state to PNG without showing anything on screen), `--probe-gpu` (log the GPU sensors).
+Other switches: `--uninstall`, `--exit` (close the running copy), `--restore` (only restore the taskbar), `--snapshot <folder> [--bg <image>] [--en] [--demo]` (render every island state to PNG without showing anything on screen), `--probe-gpu` (log the GPU sensors).
 
 ### PC lighting
 

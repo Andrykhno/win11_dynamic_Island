@@ -28,7 +28,7 @@ public partial class App : Application
     public static SystemControls Controls { get; private set; } = null!;
     public static MonitorService Monitors { get; private set; } = null!;
     public static RgbService Rgb { get; private set; } = null!;
-    private static bool SnapshotEnglish;
+    private static bool SnapshotEnglish, SnapshotDemo;
     public static GpuSensors Gpu { get; private set; } = new();
     public static GammaService Gamma { get; } = new();
     private readonly System.Windows.Threading.DispatcherTimer _gammaTimer = new() { Interval = TimeSpan.FromSeconds(10) };
@@ -99,6 +99,7 @@ public partial class App : Application
             var bg = Array.IndexOf(args, "--bg");
             if (bg >= 0 && e.Args.Length > bg + 1) IslandWindow.SnapshotBackground = e.Args[bg + 1];
             SnapshotEnglish = args.Contains("--en");
+            SnapshotDemo = args.Contains("--demo");
             _ = RunSnapshotAsync(e.Args.Length > snap + 1 ? e.Args[snap + 1] : "snapshots");
             return;
         }
@@ -211,7 +212,7 @@ public partial class App : Application
             Rgb = new RgbService();
             await Controls.InitAsync();
             Weather.Start();
-            await Media.InitAsync();
+            if (!SnapshotDemo) await Media.InitAsync(); // --demo: screenshots without your own music
             await Task.Delay(2500);
             var w = new IslandWindow(snapshot: true) { Left = -6000, Top = -6000 };
             w.Show();

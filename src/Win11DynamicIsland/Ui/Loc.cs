@@ -112,7 +112,8 @@ public static class Loc
         // Light
         ["Выключить"] = "Turn off", ["Включить"] = "Turn on", ["Выключить подсветку"] = "Turn lighting off",
         ["Повторять цвет экрана"] = "Follow the screen color",
-        ["Устройство вывода"] = "Output device", ["Экран:"] = "Screen:",
+        ["Устройство вывода"] = "Output device", ["Звук пойдёт на выбранное устройство"] = "Sound plays on the selected device",
+        ["Готово"] = "Done", ["Динамики"] = "Speakers", ["Сейчас"] = "Current", ["Устройства вывода не найдены."] = "No output devices found.", ["Экран:"] = "Screen:",
         ["Запустить OpenRGB"] = "Start OpenRGB", ["Проверить снова"] = "Check again", ["Запускаю OpenRGB…"] = "Starting OpenRGB…",
         ["OpenRGB установлен, но не запущен. Запустите его, и остров подключится."] = "OpenRGB is installed but not running. Start it and the island will connect.",
         ["Подсветкой управляет бесплатная программа OpenRGB. Установите её с openrgb.org, один раз запустите от администратора, чтобы она нашла плату MSI, и включите SDK Server. MSI Center при этом нужно закрыть."] =

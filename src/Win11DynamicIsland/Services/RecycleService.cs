@@ -63,8 +63,25 @@ public static class RecycleService
         {
             using (var k = Registry.CurrentUser.CreateSubKey(HideKey))
                 k.SetValue(BinGuid, value ? 1 : 0, RegistryValueKind.DWord);
-            SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero); // refresh the desktop
+            RefreshDesktop();
         }
+    }
+
+    /// <summary>
+    /// Make Explorer redraw the desktop icons (same as pressing F5 on the desktop);
+    /// a change notification alone is not enough for the hide/show icon setting.
+    /// </summary>
+    public static void RefreshDesktop()
+    {
+        SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0x1000 /* SHCNF_FLUSH */, IntPtr.Zero, IntPtr.Zero);
+        var view = IntPtr.Zero;
+        var progman = FindWindow("Progman", null);
+        if (progman != IntPtr.Zero) view = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+        // with a wallpaper slideshow the icon view lives under one of the WorkerW windows
+        var worker = IntPtr.Zero;
+        while (view == IntPtr.Zero && (worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero)
+            view = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
+        if (view != IntPtr.Zero) PostMessage(view, 0x0111 /* WM_COMMAND */, new IntPtr(0x7103) /* Refresh */, IntPtr.Zero);
     }
 
     public static string FormatSize(long bytes)
@@ -85,4 +102,7 @@ public static class RecycleService
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHQueryRecycleBin(string? root, ref SHQUERYRBINFO info);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHEmptyRecycleBin(IntPtr hwnd, string? root, uint flags);
     [DllImport("shell32.dll")] private static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string? cls, string? name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? name);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 }

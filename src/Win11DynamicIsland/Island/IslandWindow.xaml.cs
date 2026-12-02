@@ -94,6 +94,12 @@ public partial class IslandWindow : Window
         Deactivated += (_, _) => { if (_expanded) Collapse(); };
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.Escape && _outputOpen)
+            {
+                CloseOutputPanel();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape && _expanded)
             {
                 Collapse();
@@ -440,6 +446,11 @@ public partial class IslandWindow : Window
             await Task.Delay(tab is "music" or "light" or "system" ? 3000 : 400);
             Save(Path.Combine(dir, name + ".png"));
         }
+        Expand("home");
+        OpenOutputPanel();
+        await Task.Delay(400);
+        Save(Path.Combine(dir, "6b-output.png"));
+        CloseOutputPanel();
         Collapse();
         _mode = Mode.Expanded; // force the music capsule
         ChangeMode(Mode.Music);
@@ -509,6 +520,7 @@ public partial class IslandWindow : Window
         if (!_expanded) return;
         _expanded = false;
         ShowPower(false);
+        if (_outputOpen) CloseOutputPanel();
         ApplyCapsuleBackground();
         _frostTimer.Interval = TimeSpan.FromMilliseconds(500);
         Native.AddExStyle(_hwnd, Native.WS_EX_NOACTIVATE);
@@ -581,6 +593,7 @@ public partial class IslandWindow : Window
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
         if (HomeTab == null) return; // InitializeComponent is still running
+        if (_outputOpen) { _outputOpen = false; OutputPanel.Visibility = Visibility.Collapsed; }
         ShowTab((string)((RadioButton)sender).Tag);
     }
 
@@ -858,37 +871,112 @@ public partial class IslandWindow : Window
         _updatingVolume = true;
         if (force || Math.Abs(HomeVol.Value - v) > 0.5) HomeVol.Value = v;
         if (force || Math.Abs(MusVol.Value - v) > 0.5) MusVol.Value = v;
+        if (force || Math.Abs(OutVol.Value - v) > 0.5) OutVol.Value = v;
         _updatingVolume = false;
-        HomeVolText.Text = MusVolText.Text = $"{v:0}%";
+        HomeVolText.Text = MusVolText.Text = OutVolText.Text = $"{v:0}%";
         if (force)
         {
-            var name = App.Audio.DeviceName;
+            var name = App.Audio.DeviceName.Trim('\u200b', ' ', '\u00a0');
+            if (name.StartsWith('(') && name.EndsWith(')')) name = name[1..^1];
             HomeOutputText.Text = MusOutputText.Text = name;
             HomeVol.ToolTip = MusVol.ToolTip = name;
         }
     }
 
-    /// <summary>Output device picker: dark menu with every active device, the current one in the accent color.</summary>
-    private void Output_Click(object sender, RoutedEventArgs e)
+    // ───────────────────────── Output device picker ─────────────────────────
+
+    private bool _outputOpen;
+
+    private void Output_Click(object sender, RoutedEventArgs e) => OpenOutputPanel();
+
+    private void OutputDone_Click(object sender, RoutedEventArgs e) => CloseOutputPanel();
+
+    /// <summary>Full-size picker over the tab content: big rows, icon by device type, the current one marked.</summary>
+    private void OpenOutputPanel()
     {
-        var anchor = (FrameworkElement)sender;
-        var menu = new ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        menu.SetResourceReference(StyleProperty, "DarkMenu");
+        _outputOpen = true;
+        foreach (var tab in new FrameworkElement[] { HomeTab, MusicTab, LightTab, SystemTab, SettingsTab }) tab.Visibility = Visibility.Collapsed;
+        OutputPanel.Visibility = Visibility.Visible;
+        BuildOutputList();
+        SyncVolume(force: true);
+    }
+
+    private void CloseOutputPanel()
+    {
+        if (!_outputOpen) return;
+        _outputOpen = false;
+        OutputPanel.Visibility = Visibility.Collapsed;
+        ShowTab(_tab);
+    }
+
+    private void BuildOutputList()
+    {
+        OutputList.Children.Clear();
         foreach (var d in App.Audio.Outputs())
         {
-            var text = new TextBlock { Text = d.Name };
-            text.SetResourceReference(TextBlock.ForegroundProperty, d.IsDefault ? "AccentBrush" : "TextBrush");
-            var item = new MenuItem { Header = text };
+            // "Speakers (Realtek(R) Audio)" → name "Speakers", driver "Realtek(R) Audio"
+            var name = d.Name;
+            var driver = "";
+            var p = d.Name.IndexOf(" (", StringComparison.Ordinal);
+            if (p > 0 && d.Name.EndsWith(')')) { name = d.Name[..p]; driver = d.Name[(p + 2)..^1]; }
+            else if (d.Name.StartsWith('(') && d.Name.EndsWith(')')) name = d.Name[1..^1];
+            name = name.Trim(' ', '\u200b', '\u00a0');
+            if (name.Length == 0) { name = driver.Length > 0 ? driver : Loc.T("Динамики"); driver = ""; }
+
+            var lower = d.Name.ToLowerInvariant();
+            var icon = lower.Contains("head") || lower.Contains("науш") || lower.Contains("buds") || lower.Contains("airpods") ? "I.Headphones"
+                : lower.Contains("hdmi") || lower.Contains("display") || lower.Contains("monitor") || lower.Contains("high definition audio") || lower.Contains("nvidia") || lower.Contains("amd") ? "I.Monitor"
+                : "I.Volume";
+
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var glyph = new Glyph { Data = Geo(icon), Width = 22, Height = 22, VerticalAlignment = VerticalAlignment.Center };
+            if (d.IsDefault) glyph.SetResourceReference(Glyph.StrokeProperty, "AccentBrush");
+            var texts = new StackPanel { Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = name, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis };
+            if (d.IsDefault) title.FontWeight = FontWeights.SemiBold;
+            texts.Children.Add(title);
+            if (driver.Length > 0)
+            {
+                var sub = new TextBlock { Text = driver, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) };
+                sub.SetResourceReference(StyleProperty, "Caption");
+                texts.Children.Add(sub);
+            }
+            var state = new TextBlock { Text = d.IsDefault ? Loc.T("Сейчас") : "", VerticalAlignment = VerticalAlignment.Center };
+            state.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            Grid.SetColumn(texts, 1);
+            Grid.SetColumn(state, 2);
+            g.Children.Add(glyph);
+            g.Children.Add(texts);
+            g.Children.Add(state);
+
+            var b = new Button
+            {
+                Content = g,
+                Height = 64,
+                Padding = new Thickness(14, 0, 14, 0),
+                Margin = new Thickness(0, 0, 8, 8),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            b.SetResourceReference(StyleProperty, d.IsDefault ? "SurfaceButton" : "FlatButton");
+            if (d.IsDefault) b.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
             var id = d.Id;
-            item.Click += (_, _) =>
+            b.Click += (_, _) =>
             {
                 App.Audio.SetDefaultOutput(id);
+                BuildOutputList();
                 SyncVolume(force: true);
             };
-            menu.Items.Add(item);
+            OutputList.Children.Add(b);
         }
-        if (menu.Items.Count == 0) return;
-        menu.IsOpen = true;
+        if (OutputList.Children.Count == 0)
+        {
+            var none = new TextBlock { Text = Loc.T("Устройства вывода не найдены.") };
+            none.SetResourceReference(StyleProperty, "Muted");
+            OutputList.Children.Add(none);
+        }
     }
 
     private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -899,8 +987,9 @@ public partial class IslandWindow : Window
         _updatingVolume = true;
         HomeVol.Value = v;
         MusVol.Value = v;
+        OutVol.Value = v;
         _updatingVolume = false;
-        HomeVolText.Text = MusVolText.Text = $"{v:0}%";
+        HomeVolText.Text = MusVolText.Text = OutVolText.Text = $"{v:0}%";
     }
 
     // ───────────────────────── Lyrics ─

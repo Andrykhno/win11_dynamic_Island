@@ -785,6 +785,11 @@ public partial class IslandWindow : Window
     private async void PlayPause_Click(object sender, RoutedEventArgs e) => await App.Media.PlayPauseAsync();
     private async void Shuffle_Click(object sender, RoutedEventArgs e) => await App.Media.ToggleShuffleAsync();
     private async void Repeat_Click(object sender, RoutedEventArgs e) => await App.Media.CycleRepeatAsync();
+    private async void Repeat_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        await App.Media.CycleRepeatAsync(backward: true);
+    }
 
     /// <summary>Shuffle and repeat buttons: accent when active, hidden if the player does not support them.</summary>
     private void UpdateShuffleRepeat()

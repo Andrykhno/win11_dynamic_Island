@@ -218,14 +218,20 @@ public sealed class MediaService
         try { if (_session != null) await _session.TryChangeShuffleActiveAsync(!Shuffle); } catch { }
     }
 
-    /// <summary>Off → repeat playlist → repeat one song → off (like Spotify).</summary>
-    public async Task CycleRepeatAsync()
+    /// <summary>
+    /// Forward: off → repeat playlist → repeat one song → off (like Spotify).
+    /// Backward: repeat one song → repeat playlist → off → repeat one song.
+    /// </summary>
+    public async Task CycleRepeatAsync(bool backward = false)
     {
-        var next = Repeat switch
+        var next = (Repeat, backward) switch
         {
-            Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
-            Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
-            _ => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+            (Windows.Media.MediaPlaybackAutoRepeatMode.None, false) => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+            (Windows.Media.MediaPlaybackAutoRepeatMode.List, false) => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+            (_, false) => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+            (Windows.Media.MediaPlaybackAutoRepeatMode.Track, true) => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+            (Windows.Media.MediaPlaybackAutoRepeatMode.List, true) => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+            (_, true) => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
         };
         try { if (_session != null) await _session.TryChangeAutoRepeatModeAsync(next); } catch { }
     }

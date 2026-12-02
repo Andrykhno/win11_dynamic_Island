@@ -240,7 +240,7 @@
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Next_Click" ToolTip="Вперёд">
                                                 <ui:Glyph Data="{StaticResource I.Next}" Width="20" Height="20"/>
                                             </Button>
-                                            <Button x:Name="HomeRepeat" Style="{StaticResource IconButton}" Width="36" Height="40" Margin="6,0,0,0" Click="Repeat_Click" ToolTip="Повтор">
+                                            <Button x:Name="HomeRepeat" Style="{StaticResource IconButton}" Width="36" Height="40" Margin="6,0,0,0" Click="Repeat_Click" MouseRightButtonUp="Repeat_RightClick" ToolTip="Повтор">
                                                 <ui:Glyph x:Name="HomeRepeatIcon" Data="{StaticResource I.Repeat}" Width="17" Height="17"/>
                                             </Button>
                                         </StackPanel>
@@ -308,7 +308,7 @@
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Next_Click" ToolTip="Вперёд">
                                             <ui:Glyph Data="{StaticResource I.Next}" Width="18" Height="18"/>
                                         </Button>
-                                        <Button x:Name="MusRepeat" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="6,0,0,0" Click="Repeat_Click" ToolTip="Повтор">
+                                        <Button x:Name="MusRepeat" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="6,0,0,0" Click="Repeat_Click" MouseRightButtonUp="Repeat_RightClick" ToolTip="Повтор">
                                             <ui:Glyph x:Name="MusRepeatIcon" Data="{StaticResource I.Repeat}" Width="17" Height="17"/>
                                         </Button>
                                     </StackPanel>

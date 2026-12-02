@@ -108,7 +108,8 @@ public partial class App : Application
         _mutex = new Mutex(true, MutexName, out var isFirst);
         if (!isFirst)
         {
-            if (EventWaitHandle.TryOpenExisting(Installer.ShowEventName, out var ev)) { ev.Set(); ev.Dispose(); }
+            // The autostart task fires every 5 minutes as a watchdog: if we are already running, do nothing
+            if (!args.Contains("--autostart") && EventWaitHandle.TryOpenExisting(Installer.ShowEventName, out var ev)) { ev.Set(); ev.Dispose(); }
             _mutex.Dispose();
             _mutex = null;
             Shutdown(0);
@@ -168,7 +169,7 @@ public partial class App : Application
         _gammaTimer.Start();
 
         ListenSignals();
-        SystemEvents.SessionEnding += (_, _) => ExitApp();
+        SystemEvents.SessionEnding += (_, e) => ExitApp("Windows session ending (" + e.Reason + ")");
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.InvokeAsync(() => Island?.Reposition());
         SystemEvents.PowerModeChanged += (_, pe) =>
         {
@@ -182,7 +183,9 @@ public partial class App : Application
         // Sync autostart in the background so startup is not delayed
         Task.Run(Autostart.RemoveLegacy);
         if (SettingsStore.Current.Autostart && AppPaths.IsRunningInstalled)
-            Task.Run(() => { if (!Autostart.Exists()) Autostart.Enable(AppPaths.CurrentExe); });
+            Task.Run(() => Autostart.Enable(AppPaths.CurrentExe));
+        // Keep the tray icon visible next to the clock instead of the hidden-icons flyout
+        _ = TrayController.PromoteIcon();
 
         // Release spare memory right after startup
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
@@ -296,11 +299,18 @@ public partial class App : Application
         _tray?.Notify("Dynamic Island", Loc.T("Вид Windows восстановлен."));
     }
 
-    public void ExitApp()
+    public void ExitApp() => ExitApp("tray menu");
+
+    public void ExitApp(string reason)
     {
         if (_exiting) return;
         _exiting = true;
-        Log.Info("Exit");
+        Log.Info("Exit: " + reason);
+        // Restore the stock look and clear the session marker first: even if the exit is cut short,
+        // the next start must not think we crashed.
+        ShellGuard.RestoreShell();
+        GammaService.ResetAll();
+        ShellGuard.MarkClean();
         try
         {
             Island?.Close();
@@ -327,7 +337,7 @@ public partial class App : Application
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent,
             (_, _) => Dispatcher.InvokeAsync(OpenSettings), null, -1, false);
         _exitWait = ThreadPool.RegisterWaitForSingleObject(_exitEvent,
-            (_, _) => Dispatcher.InvokeAsync(ExitApp), null, -1, true);
+            (_, _) => Dispatcher.InvokeAsync(() => ExitApp("exit request from another process (--exit/--install/--uninstall)")), null, -1, true);
     }
 
     private void HookCrashHandlers()

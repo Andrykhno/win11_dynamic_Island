@@ -29,7 +29,7 @@ public static class Autostart
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Dynamic Island: запуск при входе в Windows</Description>
+    <Description>Win11 Dynamic Island: start at logon and restart within 5 minutes if it is not running</Description>
     <URI>\{TaskName}</URI>
   </RegistrationInfo>
   <Triggers>
@@ -37,6 +37,14 @@ public static class Autostart
       <Enabled>true</Enabled>
       <UserId>{SecurityElement.Escape(user)}</UserId>
     </LogonTrigger>
+    <TimeTrigger>
+      <Enabled>true</Enabled>
+      <StartBoundary>2026-01-01T00:00:00</StartBoundary>
+      <Repetition>
+        <Interval>PT5M</Interval>
+        <StopAtDurationEnd>false</StopAtDurationEnd>
+      </Repetition>
+    </TimeTrigger>
   </Triggers>
   <Principals>
     <Principal id="Author">

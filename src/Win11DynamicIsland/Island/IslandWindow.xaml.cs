@@ -860,7 +860,35 @@ public partial class IslandWindow : Window
         if (force || Math.Abs(MusVol.Value - v) > 0.5) MusVol.Value = v;
         _updatingVolume = false;
         HomeVolText.Text = MusVolText.Text = $"{v:0}%";
-        if (force) HomeVol.ToolTip = MusVol.ToolTip = App.Audio.DeviceName;
+        if (force)
+        {
+            var name = App.Audio.DeviceName;
+            HomeOutputText.Text = MusOutputText.Text = name;
+            HomeVol.ToolTip = MusVol.ToolTip = name;
+        }
+    }
+
+    /// <summary>Output device picker: dark menu with every active device, the current one in the accent color.</summary>
+    private void Output_Click(object sender, RoutedEventArgs e)
+    {
+        var anchor = (FrameworkElement)sender;
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        menu.SetResourceReference(StyleProperty, "DarkMenu");
+        foreach (var d in App.Audio.Outputs())
+        {
+            var text = new TextBlock { Text = d.Name };
+            text.SetResourceReference(TextBlock.ForegroundProperty, d.IsDefault ? "AccentBrush" : "TextBrush");
+            var item = new MenuItem { Header = text };
+            var id = d.Id;
+            item.Click += (_, _) =>
+            {
+                App.Audio.SetDefaultOutput(id);
+                SyncVolume(force: true);
+            };
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count == 0) return;
+        menu.IsOpen = true;
     }
 
     private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1039,9 +1067,9 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>Glass tint: always 45%.</summary>
-    private const double GlassTint = 0.45;
+    private const double GlassTint = 0.40;
     /// <summary>The expanded island is 10% darker.</summary>
-    private const double GlassTintExpanded = 0.55;
+    private const double GlassTintExpanded = 0.50;
 
     // Glass and tint are the same everywhere: on the desktop and in games
     private bool FrostWanted => _frostOk && !_hiddenForFullscreen;

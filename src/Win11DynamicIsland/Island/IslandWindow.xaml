@@ -247,7 +247,16 @@
                                         <ui:Glyph Data="{StaticResource I.Music}" Width="28" Height="28" Stroke="{DynamicResource MutedBrush}"/>
                                         <TextBlock Text="Ничего не играет" Style="{StaticResource Muted}" Margin="0,8,0,0"/>
                                     </StackPanel>
-                                    <Grid Grid.Row="1">
+                                    <StackPanel Grid.Row="1">
+                                    <Button x:Name="HomeOutput" Style="{StaticResource FlatButton}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Padding="6,3" Margin="-6,0,0,2"
+                                            Click="Output_Click" ToolTip="Устройство вывода">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:Glyph Data="{StaticResource I.Headphones}" Width="14" Height="14" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="HomeOutputText" Margin="8,0,4,0" Style="{StaticResource Caption}" MaxWidth="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <ui:Glyph Data="{StaticResource I.Chevron}" Width="12" Height="12" Stroke="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition/>
@@ -258,6 +267,7 @@
                                                 Minimum="0" Maximum="100" ValueChanged="Volume_Changed"/>
                                         <TextBlock x:Name="HomeVolText" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
                                     </Grid>
+                                    </StackPanel>
                                 </Grid>
                             </Grid>
                         </Grid>
@@ -308,7 +318,15 @@
                                             <ui:Glyph x:Name="MusRepeatIcon" Data="{StaticResource I.Repeat}" Width="17" Height="17"/>
                                         </Button>
                                     </StackPanel>
-                                    <Grid Margin="0,12,0,0">
+                                    <Button x:Name="MusOutput" Style="{StaticResource FlatButton}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Padding="6,3" Margin="-6,8,0,0"
+                                            Click="Output_Click" ToolTip="Устройство вывода">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:Glyph Data="{StaticResource I.Headphones}" Width="14" Height="14" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="MusOutputText" Margin="8,0,4,0" Style="{StaticResource Caption}" MaxWidth="230" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                            <ui:Glyph Data="{StaticResource I.Chevron}" Width="12" Height="12" Stroke="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Grid Margin="0,2,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition/>

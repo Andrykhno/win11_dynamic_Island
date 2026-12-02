@@ -34,6 +34,8 @@ public partial class IslandWindow
         AddCtl(ControlsList, "mic", "I.Mic", Loc.T("Микрофон"), () => { App.Controls.ToggleMic(); RefreshControls(); return Task.CompletedTask; }, "ms-settings:sound");
         AddCtl(ControlsList, "night", "I.Night", Loc.T("Ночной свет"), () => { var on = !SettingsStore.Current.NightOn; SettingsStore.Update(s => s.NightOn = on); App.Gamma.SetNight(on, SettingsStore.Current.NightStrength); RefreshControls(); return Task.CompletedTask; }, "ms-settings:nightlight");
         BuildNightSlider();
+        // divider between the toggles and the recycle bin, same style as the column dividers
+        ControlsList.Children.Add(new Border { Height = 1, Margin = new Thickness(8, 6, 8, 6), Background = (Brush)FindResource("LineBrush") });
         AddCtl(ControlsList, "bin", "I.Trash", Loc.T("Корзина"), () => { RecycleService.Open(); return Task.CompletedTask; }, null);
         AddCtl(ControlsList, "bin-empty", "I.Trash", Loc.T("Очистить корзину"), EmptyBinAsync, null);
         RefreshControls();
@@ -227,13 +229,19 @@ public partial class IslandWindow
         // "Off" turns lighting off completely; "Screen" follows the screen color
         RgbSwatches.Children.Add(ModeSwatch("I.Off", Loc.T("Выключить подсветку"), !s.RgbOn, async () =>
         {
-            SettingsStore.Update(st => { st.RgbOn = false; st.RgbScreen = false; });
+            SettingsStore.Update(st => { st.RgbOn = false; st.RgbScreen = false; st.RgbMusic = false; });
             BuildRgb();
             await ApplyRgbAsync();
         }));
         RgbSwatches.Children.Add(ModeSwatch("I.Monitor", Loc.T("Повторять цвет экрана"), s.RgbOn && s.RgbScreen, async () =>
         {
-            SettingsStore.Update(st => { st.RgbOn = true; st.RgbScreen = true; });
+            SettingsStore.Update(st => { st.RgbOn = true; st.RgbScreen = true; st.RgbMusic = false; });
+            BuildRgb();
+            await ApplyRgbAsync();
+        }));
+        RgbSwatches.Children.Add(ModeSwatch("I.Music", "Пульсировать под музыку", s.RgbOn && s.RgbMusic, async () =>
+        {
+            SettingsStore.Update(st => { st.RgbOn = true; st.RgbMusic = !st.RgbMusic; st.RgbScreen = false; });
             BuildRgb();
             await ApplyRgbAsync();
         }));
@@ -361,6 +369,15 @@ public partial class IslandWindow
         if (!App.Rgb.Connected) return;
         var s = SettingsStore.Current;
         App.Rgb.StopScreenSync();
+        if (s.RgbOn && s.RgbMusic)
+        {
+            var ids = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
+            var excluded = App.Rgb.Devices.Where(d => s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
+            if (excluded.Count > 0) await App.Rgb.SetColorAsync(excluded, 0, 0, 0);
+            var mc = ThemeManager.ParseColor(s.RgbColor) ?? Colors.White;
+            App.Rgb.StartMusicSync(ids, Math.Clamp(s.RgbBrightness, 0, 100) / 100.0, mc.R, mc.G, mc.B);
+            return;
+        }
         if (s.RgbOn && s.RgbScreen)
         {
             var ids = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();

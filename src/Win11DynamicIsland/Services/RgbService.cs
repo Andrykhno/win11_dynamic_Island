@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using NAudio.CoreAudioApi;
 using OpenRGB.NET;
 using Win11DynamicIsland.Core;
 
@@ -157,7 +158,40 @@ public sealed class RgbService : IDisposable
 
     public bool ScreenSyncRunning => _sync != null;
 
-    public void StartScreenSync(IReadOnlyList<int> devices, double brightness, Func<string?> monitor)
+    public void StartScreenSync(IReadOnlyList<int> devices, double brightness, Func<string?> monitor) =>
+        StartLoop(devices, brightness, 100, 0.35, () => ScreenColor.Sample(monitor()));
+
+    /// <summary>Music mode: the chosen color pulses with the sound that is playing.</summary>
+    public void StartMusicSync(IReadOnlyList<int> devices, double brightness, byte r, byte g, byte b)
+    {
+        MMDeviceEnumerator? en = null;
+        MMDevice? dev = null;
+        var devAt = DateTime.MinValue;
+        double level = 0;
+        StartLoop(devices, brightness, 33, 0.6, () =>
+        {
+            float peak = 0;
+            try
+            {
+                // own meter on this background thread (COM objects are per thread)
+                if (dev == null || DateTime.UtcNow - devAt > TimeSpan.FromSeconds(5))
+                {
+                    en ??= new MMDeviceEnumerator();
+                    dev?.Dispose();
+                    dev = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                    devAt = DateTime.UtcNow;
+                }
+                peak = dev.AudioMeterInformation.MasterPeakValue;
+            }
+            catch { dev = null; }
+            // fast attack, slow release; never fully dark
+            level = Math.Max(peak, level * 0.86);
+            var k = 0.08 + 0.92 * Math.Min(1, level * 1.6);
+            return ((byte)(r * k), (byte)(g * k), (byte)(b * k));
+        });
+    }
+
+    private void StartLoop(IReadOnlyList<int> devices, double brightness, int intervalMs, double smoothing, Func<(byte R, byte G, byte B)> source)
     {
         StopScreenSync();
         var cts = new CancellationTokenSource();
@@ -175,13 +209,13 @@ public sealed class RgbService : IDisposable
                 finally { _lock.Release(); }
 
                 double cr = 0, cg = 0, cb = 0;
-                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(intervalMs));
                 while (await timer.WaitForNextTickAsync(cts.Token))
                 {
                     if (_client?.Connected != true) continue;
-                    var (r, g, b) = ScreenColor.Sample(monitor());
+                    var (r, g, b) = source();
                     // smooth, no flicker
-                    cr += (r - cr) * 0.35; cg += (g - cg) * 0.35; cb += (b - cb) * 0.35;
+                    cr += (r - cr) * smoothing; cg += (g - cg) * smoothing; cb += (b - cb) * smoothing;
                     var c = new Color((byte)(cr * brightness), (byte)(cg * brightness), (byte)(cb * brightness));
                     await _lock.WaitAsync(cts.Token);
                     try

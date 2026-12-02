@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Win11DynamicIsland</AssemblyName>
+    <RootNamespace>Win11DynamicIsland</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\win11-dynamic-island.ico</ApplicationIcon>
+    <Version>0.2.0</Version>
+    <Product>Dynamic Island</Product>
+    <Company>Dynamic Island</Company>
+    <Description>Остров, Пуск и панель задач для Windows 11</Description>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- Публикация: dotnet publish -c Release -r win-x64 (см. scripts/build.ps1) -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- Фреймворк уже предкомпилирован Microsoft; компилируем только свой код -->
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <SelfContainedComposite>false</SelfContainedComposite>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.1.3" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="OpenRGB.NET" Version="3.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\win11-dynamic-island.ico" />
+    <Resource Include="Assets\Fonts\Unbounded.ttf" />
+    <!-- Проекция WinRT огромная, а нужны из неё единицы типов -->
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+  </ItemGroup>
+
+</Project>

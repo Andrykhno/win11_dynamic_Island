@@ -1,0 +1,135 @@
+using System.Diagnostics;
+using System.Threading;
+using Microsoft.Win32;
+
+namespace Ostrovok.Core;
+
+/// <summary>
+/// Установка без прав администратора: Ostrovok.exe --install копирует себя в
+/// %LOCALAPPDATA%\Programs\Ostrovok, добавляет ярлык в «Пуск», запись в «Приложения» и автозапуск.
+/// </summary>
+public static class Installer
+{
+    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Ostrovok";
+    public const string ExitEventName = @"Local\Ostrovok.Exit";
+    public const string ShowEventName = @"Local\Ostrovok.Show";
+
+    private static string ShortcutPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Островок.lnk");
+
+    public static int Install()
+    {
+        try
+        {
+            StopRunningInstance();
+            Directory.CreateDirectory(AppPaths.InstallDir);
+            if (!AppPaths.IsRunningInstalled)
+                File.Copy(AppPaths.CurrentExe, AppPaths.InstalledExe, overwrite: true);
+
+            // Скрипт хука Claude Code, если лежит рядом
+            var hookSrc = Path.Combine(Path.GetDirectoryName(AppPaths.CurrentExe)!, "claude-hook.ps1");
+            if (File.Exists(hookSrc) && !AppPaths.IsRunningInstalled)
+                File.Copy(hookSrc, Path.Combine(AppPaths.InstallDir, "claude-hook.ps1"), true);
+
+            RegisterUninstall();
+            CreateShortcut();
+            Autostart.Enable(AppPaths.InstalledExe);
+
+            Process.Start(new ProcessStartInfo(AppPaths.InstalledExe) { UseShellExecute = true, WorkingDirectory = AppPaths.InstallDir });
+            Log.Info("Установка завершена");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Ошибка установки", ex);
+            System.Windows.MessageBox.Show("Не удалось установить: " + ex.Message, "Островок");
+            return 1;
+        }
+    }
+
+    public static int Uninstall()
+    {
+        var removeData = System.Windows.MessageBox.Show(
+            "Удалить также настройки и кэш (%LOCALAPPDATA%\\Ostrovok)?", "Удаление Островка",
+            System.Windows.MessageBoxButton.YesNoCancel) ;
+        if (removeData == System.Windows.MessageBoxResult.Cancel) return 1;
+
+        StopRunningInstance();
+        ShellGuard.RestoreShell();
+        Autostart.Disable();
+        try { File.Delete(ShortcutPath); } catch { }
+        try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false); } catch { }
+
+        var dirs = $"\"{AppPaths.InstallDir}\"";
+        if (removeData == System.Windows.MessageBoxResult.Yes) dirs += $" \"{AppPaths.DataDir}\"";
+        // exe не может удалить сам себя, поэтому чистим папку после выхода
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q {dirs}")
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetTempPath(),
+        });
+        return 0;
+    }
+
+    /// <summary>Попросить работающую копию выйти (чисто, с возвратом вида Windows).</summary>
+    public static void StopRunningInstance()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ExitEventName, out var ev))
+            {
+                ev.Set();
+                ev.Dispose();
+            }
+            var deadline = DateTime.UtcNow.AddSeconds(4);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (!Process.GetProcessesByName("Ostrovok").Any(p => p.Id != Environment.ProcessId)) return;
+                Thread.Sleep(100);
+            }
+            foreach (var p in Process.GetProcessesByName("Ostrovok").Where(p => p.Id != Environment.ProcessId))
+            {
+                try { p.Kill(); p.WaitForExit(2000); } catch { }
+            }
+        }
+        catch (Exception ex) { Log.Warn("Не удалось остановить копию: " + ex.Message); }
+    }
+
+    private static void RegisterUninstall()
+    {
+        using var k = Registry.CurrentUser.CreateSubKey(UninstallKey);
+        var ver = typeof(Installer).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
+        k.SetValue("DisplayName", "Островок");
+        k.SetValue("DisplayVersion", ver);
+        k.SetValue("Publisher", "Островок");
+        k.SetValue("DisplayIcon", AppPaths.InstalledExe);
+        k.SetValue("InstallLocation", AppPaths.InstallDir);
+        k.SetValue("UninstallString", $"\"{AppPaths.InstalledExe}\" --uninstall");
+        k.SetValue("NoModify", 1, RegistryValueKind.DWord);
+        k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+        try
+        {
+            var size = new FileInfo(AppPaths.InstalledExe).Length / 1024;
+            k.SetValue("EstimatedSize", (int)size, RegistryValueKind.DWord);
+        }
+        catch { }
+    }
+
+    private static void CreateShortcut()
+    {
+        try
+        {
+            var t = Type.GetTypeFromProgID("WScript.Shell");
+            if (t == null) return;
+            dynamic shell = Activator.CreateInstance(t)!;
+            dynamic lnk = shell.CreateShortcut(ShortcutPath);
+            lnk.TargetPath = AppPaths.InstalledExe;
+            lnk.WorkingDirectory = AppPaths.InstallDir;
+            lnk.Description = "Островок";
+            lnk.IconLocation = AppPaths.InstalledExe + ",0";
+            lnk.Save();
+        }
+        catch (Exception ex) { Log.Warn("Ярлык не создан: " + ex.Message); }
+    }
+}

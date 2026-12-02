@@ -223,6 +223,19 @@ public partial class IslandWindow
         RgbBrightText.Text = $"{s.RgbBrightness}%";
 
         RgbSwatches.Children.Clear();
+        // «Выкл» — подсветка полностью погашена; «Экран» — повторяет цвет экрана
+        RgbSwatches.Children.Add(ModeSwatch("I.Off", "Выключить подсветку", !s.RgbOn, async () =>
+        {
+            SettingsStore.Update(st => { st.RgbOn = false; st.RgbScreen = false; });
+            BuildRgb();
+            await ApplyRgbAsync();
+        }));
+        RgbSwatches.Children.Add(ModeSwatch("I.Monitor", "Повторять цвет экрана", s.RgbOn && s.RgbScreen, async () =>
+        {
+            SettingsStore.Update(st => { st.RgbOn = true; st.RgbScreen = true; });
+            BuildRgb();
+            await ApplyRgbAsync();
+        }));
         foreach (var hex in RgbPalette.Prepend(s.Accent).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var c = ThemeManager.ParseColor(hex) ?? Colors.White;
@@ -234,7 +247,7 @@ public partial class IslandWindow
                 Background = new SolidColorBrush(c),
                 BorderThickness = new Thickness(2),
             };
-            if (string.Equals(hex, s.RgbColor, StringComparison.OrdinalIgnoreCase))
+            if (s.RgbOn && !s.RgbScreen && string.Equals(hex, s.RgbColor, StringComparison.OrdinalIgnoreCase))
                 sw.SetResourceReference(Border.BorderBrushProperty, "TextBrush");
             else sw.BorderBrush = Brushes.Transparent;
             var b = new Button { Content = sw, Padding = new Thickness(3), Margin = new Thickness(0, 0, 2, 2), ToolTip = hex };
@@ -295,9 +308,28 @@ public partial class IslandWindow
         _ => "Устройство",
     };
 
+    private Button ModeSwatch(string icon, string tip, bool selected, Func<Task> click)
+    {
+        var sw = new Border
+        {
+            Width = 24,
+            Height = 24,
+            CornerRadius = new CornerRadius(2),
+            BorderThickness = new Thickness(2),
+            Child = new Glyph { Data = Geo(icon), Width = 14, Height = 14 },
+        };
+        sw.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        if (selected) sw.SetResourceReference(Border.BorderBrushProperty, "TextBrush");
+        else sw.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        var b = new Button { Content = sw, Padding = new Thickness(3), Margin = new Thickness(0, 0, 2, 2), ToolTip = tip };
+        b.SetResourceReference(StyleProperty, "FlatButton");
+        b.Click += async (_, _) => await click();
+        return b;
+    }
+
     private async Task SetRgbColor(string hex)
     {
-        SettingsStore.Update(s => { s.RgbColor = hex; s.RgbOn = true; });
+        SettingsStore.Update(s => { s.RgbColor = hex; s.RgbOn = true; s.RgbScreen = false; });
         BuildRgb();
         await ApplyRgbAsync();
     }
@@ -306,6 +338,15 @@ public partial class IslandWindow
     {
         if (!App.Rgb.Connected) return;
         var s = SettingsStore.Current;
+        App.Rgb.StopScreenSync();
+        if (s.RgbOn && s.RgbScreen)
+        {
+            var ids = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
+            var excluded = App.Rgb.Devices.Where(d => s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
+            if (excluded.Count > 0) await App.Rgb.SetColorAsync(excluded, 0, 0, 0);
+            App.Rgb.StartScreenSync(ids, Math.Clamp(s.RgbBrightness, 0, 100) / 100.0);
+            return;
+        }
         var c = ThemeManager.ParseColor(s.RgbColor) ?? Colors.White;
         var k = s.RgbOn ? Math.Clamp(s.RgbBrightness, 0, 100) / 100.0 : 0;
         byte R(byte v) => (byte)Math.Round(v * k);
@@ -351,6 +392,7 @@ public partial class IslandWindow
     {
         SettingsStore.Update(s => s.RgbOn = !s.RgbOn);
         RgbPower.Content = SettingsStore.Current.RgbOn ? "Выключить" : "Включить";
+        BuildRgb();
         await ApplyRgbAsync();
     }
 

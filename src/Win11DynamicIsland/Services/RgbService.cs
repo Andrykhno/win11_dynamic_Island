@@ -152,6 +152,62 @@ public sealed class RgbService : IDisposable
         return true;
     }
 
+    // ── Режим «Экран»: подсветка повторяет цвет экрана ──
+    private CancellationTokenSource? _sync;
+
+    public bool ScreenSyncRunning => _sync != null;
+
+    public void StartScreenSync(IReadOnlyList<int> devices, double brightness)
+    {
+        StopScreenSync();
+        var cts = new CancellationTokenSource();
+        _sync = cts;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _lock.WaitAsync(cts.Token);
+                try
+                {
+                    // Прямое управление светодиодами: быстро, без записи режима в память платы на каждом кадре
+                    foreach (var i in devices) _client?.SetCustomMode(i);
+                }
+                finally { _lock.Release(); }
+
+                double cr = 0, cg = 0, cb = 0;
+                using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+                while (await timer.WaitForNextTickAsync(cts.Token))
+                {
+                    if (_client?.Connected != true) continue;
+                    var (r, g, b) = ScreenColor.Sample();
+                    // плавно, без мигания
+                    cr += (r - cr) * 0.35; cg += (g - cg) * 0.35; cb += (b - cb) * 0.35;
+                    var c = new Color((byte)(cr * brightness), (byte)(cg * brightness), (byte)(cb * brightness));
+                    await _lock.WaitAsync(cts.Token);
+                    try
+                    {
+                        foreach (var i in devices)
+                        {
+                            var dev = _raw.FirstOrDefault(d => d.Index == i);
+                            if (dev == null || dev.Leds.Length == 0) continue;
+                            _client.UpdateLeds(i, Enumerable.Repeat(c, dev.Leds.Length).ToArray());
+                        }
+                    }
+                    catch (Exception ex) { Log.Warn("Экран → подсветка: " + ex.Message); }
+                    finally { _lock.Release(); }
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Log.Warn("Режим «Экран» остановлен: " + ex.Message); }
+        });
+    }
+
+    public void StopScreenSync()
+    {
+        _sync?.Cancel();
+        _sync = null;
+    }
+
     public static bool LaunchOpenRgb()
     {
         var exe = FindOpenRgbExe();
@@ -168,5 +224,9 @@ public sealed class RgbService : IDisposable
         }
     }
 
-    public void Dispose() => _client?.Dispose();
+    public void Dispose()
+    {
+        StopScreenSync();
+        _client?.Dispose();
+    }
 }

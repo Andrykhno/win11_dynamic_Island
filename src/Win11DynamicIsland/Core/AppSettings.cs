@@ -38,6 +38,8 @@ public sealed class AppSettings
     public bool RgbOn { get; set; } = true;
     /// <summary>Устройства, у которых подсветка выключена (по имени из OpenRGB).</summary>
     public List<string> RgbExcluded { get; set; } = new();
+    /// <summary>Подсветка повторяет цвет экрана.</summary>
+    public bool RgbScreen { get; set; }
 
     // Свой ночной свет (цветовая кривая)
     public bool NightOn { get; set; }

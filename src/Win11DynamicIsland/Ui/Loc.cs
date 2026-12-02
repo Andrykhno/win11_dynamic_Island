@@ -111,7 +111,7 @@ public static class Loc
 
         // Light
         ["Выключить"] = "Turn off", ["Включить"] = "Turn on", ["Выключить подсветку"] = "Turn lighting off",
-        ["Повторять цвет экрана"] = "Follow the screen color", ["Пульсировать под музыку"] = "Pulse with the music",
+        ["Повторять цвет экрана"] = "Follow the screen color",
         ["Устройство вывода"] = "Output device", ["Экран:"] = "Screen:",
         ["Запустить OpenRGB"] = "Start OpenRGB", ["Проверить снова"] = "Check again", ["Запускаю OpenRGB…"] = "Starting OpenRGB…",
         ["OpenRGB установлен, но не запущен. Запустите его, и остров подключится."] = "OpenRGB is installed but not running. Start it and the island will connect.",

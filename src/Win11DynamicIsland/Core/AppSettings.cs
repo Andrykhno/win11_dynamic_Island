@@ -42,8 +42,6 @@ public sealed class AppSettings
     public List<string> RgbExcluded { get; set; } = new();
     /// <summary>Lighting follows the screen color.</summary>
     public bool RgbScreen { get; set; }
-    /// <summary>Lighting pulses with the music (chosen color).</summary>
-    public bool RgbMusic { get; set; }
     /// <summary>Monitor to sample the color from (\\.\DISPLAYn). Empty = primary.</summary>
     public string RgbScreenDevice { get; set; } = "";
 

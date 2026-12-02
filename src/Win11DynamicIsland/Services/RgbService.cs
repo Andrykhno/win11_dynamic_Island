@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using NAudio.CoreAudioApi;
 using OpenRGB.NET;
 using Win11DynamicIsland.Core;
 
@@ -160,42 +159,6 @@ public sealed class RgbService : IDisposable
 
     public void StartScreenSync(IReadOnlyList<int> devices, double brightness, Func<string?> monitor) =>
         StartLoop(devices, brightness, 100, 0.35, () => ScreenColor.Sample(monitor()));
-
-    /// <summary>Music mode: the chosen color pulses with the sound that is playing.</summary>
-    public void StartMusicSync(IReadOnlyList<int> devices, double brightness, byte r, byte g, byte b)
-    {
-        MMDeviceEnumerator? en = null;
-        MMDevice? dev = null;
-        var devAt = DateTime.MinValue;
-        double avg = 0, flash = 0;
-        // Beats always flash at full brightness; between beats the glow is a quarter of the brightness slider.
-        var floor = Math.Clamp(brightness * 0.25, 0.02, 0.25); // between beats: a quarter of the slider
-        StartLoop(devices, 1.0, 25, 0.85, () =>
-        {
-            float peak = 0;
-            try
-            {
-                // own meter on this background thread (COM objects are per thread)
-                if (dev == null || DateTime.UtcNow - devAt > TimeSpan.FromSeconds(5))
-                {
-                    en ??= new MMDeviceEnumerator();
-                    dev?.Dispose();
-                    dev = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                    devAt = DateTime.UtcNow;
-                }
-                peak = dev.AudioMeterInformation.MasterPeakValue;
-            }
-            catch { dev = null; }
-            // Onsets: how far the current peak jumps above the recent average loudness.
-            avg += (peak - avg) * 0.04;
-            var onset = Math.Max(0, peak - avg * 1.15);
-            // A jump fires a full flash that fades quickly; steady sound only gives a soft glow.
-            flash = Math.Max(Math.Min(1, onset * 5), flash * 0.72);
-            var glow = Math.Min(1, peak * 1.2) * 0.35;
-            var k = floor + (1 - floor) * Math.Min(1, Math.Max(flash, glow));
-            return ((byte)(r * k), (byte)(g * k), (byte)(b * k));
-        });
-    }
 
     private void StartLoop(IReadOnlyList<int> devices, double brightness, int intervalMs, double smoothing, Func<(byte R, byte G, byte B)> source)
     {

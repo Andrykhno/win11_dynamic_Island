@@ -168,8 +168,8 @@ public sealed class RgbService : IDisposable
         MMDevice? dev = null;
         var devAt = DateTime.MinValue;
         double avg = 0, flash = 0;
-        // The brightness slider is the level between beats; beats always go to full brightness.
-        var floor = Math.Clamp(brightness, 0.02, 0.6);
+        // Beats always flash at full brightness; between beats the glow is a quarter of the brightness slider.
+        var floor = Math.Clamp(brightness * 0.25, 0.02, 0.25); // between beats: a quarter of the slider
         StartLoop(devices, 1.0, 25, 0.85, () =>
         {
             float peak = 0;

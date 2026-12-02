@@ -1066,10 +1066,10 @@ public partial class IslandWindow : Window
         return b;
     }
 
-    /// <summary>Glass tint: always 45%.</summary>
-    private const double GlassTint = 0.40;
+    /// <summary>Glass tint of the collapsed island.</summary>
+    private const double GlassTint = 0.30;
     /// <summary>The expanded island is 10% darker.</summary>
-    private const double GlassTintExpanded = 0.50;
+    private const double GlassTintExpanded = 0.40;
 
     // Glass and tint are the same everywhere: on the desktop and in games
     private bool FrostWanted => _frostOk && !_hiddenForFullscreen;

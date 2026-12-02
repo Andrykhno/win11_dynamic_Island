@@ -28,6 +28,7 @@ public partial class App : Application
     public static SystemControls Controls { get; private set; } = null!;
     public static MonitorService Monitors { get; private set; } = null!;
     public static RgbService Rgb { get; private set; } = null!;
+    private static bool SnapshotEnglish;
     public static GpuSensors Gpu { get; private set; } = new();
     public static GammaService Gamma { get; } = new();
     private readonly System.Windows.Threading.DispatcherTimer _gammaTimer = new() { Interval = TimeSpan.FromSeconds(10) };
@@ -39,7 +40,7 @@ public partial class App : Application
         base.OnStartup(e);
         var args = e.Args.Select(a => a.ToLowerInvariant()).ToArray();
 
-        // Служебные режимы: установка, удаление, аварийный возврат
+        // Service modes: install, uninstall, emergency restore
         if (args.Contains("--install")) { Shutdown(Installer.Install()); return; }
         if (args.Contains("--uninstall")) { Shutdown(Installer.Uninstall()); return; }
         if (args.Contains("--restore")) { ShellGuard.RestoreShell(); Shutdown(0); return; }
@@ -60,7 +61,7 @@ public partial class App : Application
                     Log.Info("RGB test: " + string.Join("; ", r.Devices.Select(d => $"{d.Index}:{d.Name} LED={d.LedCount}")));
                     await r.SetColorAsync(r.Devices.Select(d => d.Index), c.R, c.G, c.B);
                 }
-                else Log.Info("RGB test: нет связи с OpenRGB");
+                else Log.Info("RGB test: cannot reach OpenRGB");
             }).Wait();
             Shutdown(0);
             return;
@@ -70,11 +71,12 @@ public partial class App : Application
         {
             var bg = Array.IndexOf(args, "--bg");
             if (bg >= 0 && e.Args.Length > bg + 1) IslandWindow.SnapshotBackground = e.Args[bg + 1];
+            SnapshotEnglish = args.Contains("--en");
             _ = RunSnapshotAsync(e.Args.Length > snap + 1 ? e.Args[snap + 1] : "snapshots");
             return;
         }
 
-        // Одна копия: повторный запуск открывает настройки в уже работающей
+        // Single instance: launching again opens settings in the running copy
         _mutex = new Mutex(true, MutexName, out var isFirst);
         if (!isFirst)
         {
@@ -86,14 +88,14 @@ public partial class App : Application
         }
 
         AppPaths.Ensure();
-        Log.Info($"Старт {typeof(App).Assembly.GetName().Version} из {AppPaths.CurrentExe}");
+        Log.Info($"Start {typeof(App).Assembly.GetName().Version} from {AppPaths.CurrentExe}");
         HookCrashHandlers();
 
-        // Защита от сбоев: если прошлый запуск упал, сразу вернуть системный вид
+        // Crash guard: if the previous run crashed, restore the Windows shell right away
         var crashed = ShellGuard.PreviousRunCrashed();
         if (crashed)
         {
-            Log.Warn("Прошлый запуск завершился аварийно, возвращаю вид Windows");
+            Log.Warn("Previous run crashed, restoring the Windows shell");
             ShellGuard.RestoreShell();
             GammaService.ResetAll();
         }
@@ -101,6 +103,7 @@ public partial class App : Application
 
         SettingsStore.Load();
         ThemeManager.Apply(SettingsStore.Current);
+        Loc.ApplyResources();
         SettingsStore.Changed += () => ThemeManager.Apply(SettingsStore.Current);
 
         Media = new MediaService();
@@ -125,11 +128,11 @@ public partial class App : Application
         _ = Media.InitAsync();
         _ = Controls.InitAsync();
         _ = StartRgbAsync();
-        // Корзина живёт на острове: прячем значок на рабочем столе (вернуть — в настройках)
+        // The recycle bin lives on the island: hide the desktop icon (can be restored in settings)
         Task.Run(() =>
         {
             try { if (SettingsStore.Current.HideDesktopBin && !RecycleService.DesktopIconHidden) RecycleService.DesktopIconHidden = true; }
-            catch (Exception ex) { Log.Warn("Значок корзины: " + ex.Message); }
+            catch (Exception ex) { Log.Warn("Recycle bin icon: " + ex.Message); }
         });
         foreach (var (dev, dim) in SettingsStore.Current.MonitorDim) Gamma.SetDim(dev, dim);
         Gamma.SetNight(SettingsStore.Current.NightOn, SettingsStore.Current.NightStrength);
@@ -146,29 +149,31 @@ public partial class App : Application
         };
 
         if (crashed)
-            _tray.Notify("Dynamic Island", "Прошлый запуск завершился сбоем. Вид Windows восстановлен.");
+            _tray.Notify("Dynamic Island", Loc.T("Прошлый запуск завершился сбоем. Вид Windows восстановлен."));
 
-        // Автозапуск синхронизируем в фоне, чтобы не тормозить старт
+        // Sync autostart in the background so startup is not delayed
         Task.Run(Autostart.RemoveLegacy);
         if (SettingsStore.Current.Autostart && AppPaths.IsRunningInstalled)
             Task.Run(() => { if (!Autostart.Exists()) Autostart.Enable(AppPaths.CurrentExe); });
 
-        // Сразу после старта отдать лишнюю память
+        // Release spare memory right after startup
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
         {
             using var me = System.Diagnostics.Process.GetCurrentProcess();
-            Log.Info($"Готов за {(DateTime.Now - me.StartTime).TotalMilliseconds:0} мс");
+            Log.Info($"Ready in {(DateTime.Now - me.StartTime).TotalMilliseconds:0} ms");
             TrimMemory();
         });
     }
 
-    /// <summary>Отрисовать остров в PNG без показа на экране (проверка вида).</summary>
+    /// <summary>Render the island to PNG without showing it on screen (visual check).</summary>
     private async Task RunSnapshotAsync(string dir)
     {
         try
         {
             SettingsStore.Load();
+            if (SnapshotEnglish) SettingsStore.Current.Language = "en"; // not saved
             ThemeManager.Apply(SettingsStore.Current);
+            Loc.ApplyResources();
             Media = new MediaService();
             Weather = new WeatherService();
             Lyrics = new LyricsService();
@@ -188,12 +193,12 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error("Снимок не удался", ex);
+            Log.Error("Snapshot failed", ex);
         }
         Shutdown(0);
     }
 
-    /// <summary>Подсветка: запустить сервер OpenRGB (если установлен и не запущен) и вернуть последний цвет.</summary>
+    /// <summary>Lighting: start the OpenRGB server (if installed and not running) and restore the last color.</summary>
     private async Task StartRgbAsync()
     {
         try
@@ -206,14 +211,26 @@ public partial class App : Application
                 await Task.Delay(1500);
                 if (await Rgb.ConnectAsync()) { await ApplyRgb(); return; }
             }
-            Log.Warn("OpenRGB не ответил за 30 с");
+            Log.Warn("OpenRGB did not respond within 30 s");
         }
-        catch (Exception ex) { Log.Warn("Подсветка при старте: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Lighting at startup: " + ex.Message); }
     }
 
     private async Task ApplyRgb()
     {
         if (Island != null) await Island.ApplyRgbAsync();
+    }
+
+    /// <summary>Rebuild the island and the tray menu (after a language change).</summary>
+    public void ReloadUi()
+    {
+        Loc.ApplyResources();
+        HideIsland();
+        ShowIsland();
+        _tray?.Dispose();
+        _tray = new TrayController();
+        _tray.Create();
+        Island?.Expand("settings");
     }
 
     public void ShowIsland()
@@ -242,20 +259,20 @@ public partial class App : Application
         Island?.Expand("settings");
     }
 
-    /// <summary>Ctrl+Alt+Shift+R: вернуть всё как в обычной Windows.</summary>
+    /// <summary>Ctrl+Alt+Shift+R: restore everything to stock Windows.</summary>
     public void EmergencyRestore()
     {
-        Log.Warn("Аварийный возврат по горячей клавише");
+        Log.Warn("Emergency restore via hotkey");
         ShellGuard.RestoreShell();
         GammaService.ResetAll();
-        _tray?.Notify("Dynamic Island", "Вид Windows восстановлен.");
+        _tray?.Notify("Dynamic Island", Loc.T("Вид Windows восстановлен."));
     }
 
     public void ExitApp()
     {
         if (_exiting) return;
         _exiting = true;
-        Log.Info("Выход");
+        Log.Info("Exit");
         try
         {
             Island?.Close();
@@ -267,7 +284,7 @@ public partial class App : Application
             _showWait?.Unregister(null);
             _exitWait?.Unregister(null);
         }
-        catch (Exception ex) { Log.Error("Ошибка при выходе", ex); }
+        catch (Exception ex) { Log.Error("Error on exit", ex); }
         ShellGuard.RestoreShell();
         GammaService.ResetAll();
         ShellGuard.MarkClean();
@@ -289,19 +306,19 @@ public partial class App : Application
     {
         DispatcherUnhandledException += (_, ex) =>
         {
-            Log.Error("Необработанная ошибка UI", ex.Exception);
-            // Не роняем программу из-за одной ошибки в интерфейсе
+            Log.Error("Unhandled UI error", ex.Exception);
+            // Do not crash the app because of a single UI error
             ex.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
         {
-            Log.Error("Фатальная ошибка", ex.ExceptionObject as Exception);
-            // Процесс всё равно упадёт: возвращаем вид Windows прямо сейчас
+            Log.Error("Fatal error", ex.ExceptionObject as Exception);
+            // The process will die anyway: restore the Windows shell right now
             ShellGuard.RestoreShell();
         };
         TaskScheduler.UnobservedTaskException += (_, ex) =>
         {
-            Log.Warn("Фоновая ошибка: " + ex.Exception.GetBaseException().Message);
+            Log.Warn("Background error: " + ex.Exception.GetBaseException().Message);
             ex.SetObserved();
         };
     }

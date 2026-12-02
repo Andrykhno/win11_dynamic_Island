@@ -5,14 +5,14 @@ using System.Text;
 namespace Win11DynamicIsland.Core;
 
 /// <summary>
-/// Автозапуск задачей Планировщика «При входе в систему»: без задержки, обычный приоритет,
-/// без прав администратора, перезапуск при сбое 3 раза.
+/// Autostart via a Task Scheduler "At logon" task: no delay, normal priority,
+/// no elevation, restart on failure 3 times.
 /// </summary>
 public static class Autostart
 {
     public const string TaskName = "Win11DynamicIsland";
 
-    /// <summary>Удалить задачу автозапуска со старым именем проекта.</summary>
+    /// <summary>Remove the autostart task with the legacy project name.</summary>
     public static void RemoveLegacy()
     {
         const string legacy = "Ost" + "rovok";
@@ -84,8 +84,8 @@ public static class Autostart
         {
             File.WriteAllText(tmp, xml, Encoding.Unicode);
             var code = RunSchtasks($"/Create /TN \"{TaskName}\" /XML \"{tmp}\" /F", out var output);
-            if (code != 0) Log.Error($"schtasks /Create вернул {code}: {output}");
-            else Log.Info($"Автозапуск включён: {exePath}");
+            if (code != 0) Log.Error($"schtasks /Create returned {code}: {output}");
+            else Log.Info($"Autostart enabled: {exePath}");
             return code == 0;
         }
         finally
@@ -98,8 +98,8 @@ public static class Autostart
     {
         if (!Exists()) return true;
         var code = RunSchtasks($"/Delete /TN \"{TaskName}\" /F", out var output);
-        if (code != 0) Log.Error($"schtasks /Delete вернул {code}: {output}");
-        else Log.Info("Автозапуск выключен");
+        if (code != 0) Log.Error($"schtasks /Delete returned {code}: {output}");
+        else Log.Info("Autostart disabled");
         return code == 0;
     }
 

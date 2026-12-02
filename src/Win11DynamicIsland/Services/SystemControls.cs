@@ -8,7 +8,7 @@ using Windows.Networking.Connectivity;
 
 namespace Win11DynamicIsland.Services;
 
-/// <summary>Переключатели центра управления: Wi‑Fi, Bluetooth, тема, микрофон, питание.</summary>
+/// <summary>Control center toggles: Wi-Fi, Bluetooth, theme, microphone, power.</summary>
 public sealed class SystemControls
 {
     private Radio? _wifi, _bt;
@@ -19,7 +19,7 @@ public sealed class SystemControls
     public bool WifiOn => _wifi?.State == RadioState.On;
     public bool BluetoothOn => _bt?.State == RadioState.On;
 
-    /// <summary>Что-то поменялось (радио, сеть). Может прийти с любого потока.</summary>
+    /// <summary>Something changed (radio, network). May be raised on any thread.</summary>
     public event Action? Changed;
 
     public async Task InitAsync()
@@ -27,7 +27,7 @@ public sealed class SystemControls
         try
         {
             var access = await Radio.RequestAccessAsync();
-            if (access != RadioAccessStatus.Allowed) Log.Warn("Нет доступа к радио: " + access);
+            if (access != RadioAccessStatus.Allowed) Log.Warn("No access to radios: " + access);
             foreach (var r in await Radio.GetRadiosAsync())
             {
                 if (r.Kind == RadioKind.WiFi && _wifi == null) _wifi = r;
@@ -39,7 +39,7 @@ public sealed class SystemControls
         }
         catch (Exception ex)
         {
-            Log.Warn("Радио недоступно: " + ex.Message);
+            Log.Warn("Radios unavailable: " + ex.Message);
         }
         _radiosReady = true;
         Changed?.Invoke();
@@ -88,12 +88,12 @@ public sealed class SystemControls
         }
         catch (Exception ex)
         {
-            Log.Warn("Не удалось переключить радио: " + ex.Message);
+            Log.Warn("Failed to toggle the radio: " + ex.Message);
             return false;
         }
     }
 
-    // ── Тема ──
+    // ── Theme ──
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
     public bool DarkTheme
@@ -116,7 +116,7 @@ public sealed class SystemControls
         Native.SendMessageTimeout(Native.HWND_BROADCAST, Native.WM_SETTINGCHANGE, IntPtr.Zero, "ImmersiveColorSet", 0x0002, 1000, out _);
     }
 
-    // ── Ночной свет Windows (состояние в CloudStore пользователя, без прав администратора) ──
+    // ── Windows night light (state in the user's CloudStore, no elevation) ──
     private const string NightKey = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.bluelightreduction.bluelightreductionstate\windows.data.bluelightreduction.bluelightreductionstate";
 
     public bool? NightLightOn
@@ -150,20 +150,20 @@ public sealed class SystemControls
                 list[18] = 0x15;
                 list.InsertRange(23, new byte[] { 0x10, 0x00 });
             }
-            // Метка времени пролога: по ней Windows понимает, что состояние изменилось
+            // Prologue timestamp: Windows uses it to detect that the state changed
             StampPrologue(list);
             k.SetValue("Data", list.ToArray(), RegistryValueKind.Binary);
             return true;
         }
         catch (Exception ex)
         {
-            Log.Warn("Ночной свет: " + ex.Message);
+            Log.Warn("Night light: " + ex.Message);
             return false;
         }
     }
 
-    // Сила ночного света: в настройках Windows это температура 6500 K (0 %) … 1200 K (100 %),
-    // записанная после маркера CF 28 как zigzag-VLQ (то есть 2·K в LEB128) перед блоком CA 32.
+    // Night light strength: in Windows settings this is a temperature from 6500 K (0%) to 1200 K (100%),
+    // stored after the CF 28 marker as a zigzag VLQ (i.e. 2·K in LEB128) before the CA 32 block.
     private const string NightSettingsKey = @"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.bluelightreduction.settings\windows.data.bluelightreduction.settings";
     private const int MinK = 1200, MaxK = 6500, DefaultK = 4000;
 
@@ -209,7 +209,7 @@ public sealed class SystemControls
                 list.InsertRange(ca32, new byte[] { 0xCF, 0x28 }.Concat(value));
                 delta = 2 + value.Length;
             }
-            // Длина тела в прологе: 2A 2B 0E <len>
+            // Body length in the prologue: 2A 2B 0E <len>
             var lenAt = IndexOf(list.ToArray(), new byte[] { 0x2A, 0x2B, 0x0E });
             if (lenAt < 0 || list[lenAt + 3] >= 0x80) return false;
             list[lenAt + 3] = (byte)(list[lenAt + 3] + delta);
@@ -219,7 +219,7 @@ public sealed class SystemControls
         }
         catch (Exception ex)
         {
-            Log.Warn("Сила ночного света: " + ex.Message);
+            Log.Warn("Night light strength: " + ex.Message);
             return false;
         }
     }
@@ -227,7 +227,7 @@ public sealed class SystemControls
     private static int KToStrength(int kelvin) =>
         (int)Math.Round(100.0 * (MaxK - Math.Clamp(kelvin, MinK, MaxK)) / (MaxK - MinK));
 
-    /// <summary>Метка времени пролога (2A 06 + LEB128 секунд Unix, байты 10–14): не меньше прежней + 2.</summary>
+    /// <summary>Prologue timestamp (2A 06 + LEB128 Unix seconds, bytes 10-14): at least the previous value + 2.</summary>
     private static void StampPrologue(List<byte> list)
     {
         var (old, len) = ReadVlq(list.ToArray(), 10);
@@ -279,7 +279,7 @@ public sealed class SystemControls
         return -1;
     }
 
-    // ── Микрофон ──
+    // ── Microphone ──
     public bool? MicMuted
     {
         get
@@ -302,14 +302,14 @@ public sealed class SystemControls
             using var d = en.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
             d.AudioEndpointVolume.Mute = !d.AudioEndpointVolume.Mute;
         }
-        catch (Exception ex) { Log.Warn("Микрофон: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Microphone: " + ex.Message); }
     }
 
-    // ── Питание и настройки ──
+    // ── Power and settings ──
     public static void OpenSettings(string uri)
     {
         try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
-        catch (Exception ex) { Log.Warn("Не открылись параметры: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Settings did not open: " + ex.Message); }
     }
 
     public static void Lock() => LockWorkStation();

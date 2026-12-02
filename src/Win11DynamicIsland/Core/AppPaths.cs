@@ -4,7 +4,7 @@ public static class AppPaths
 {
     public static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-    /// <summary>%LOCALAPPDATA%\Win11DynamicIsland — все данные программы.</summary>
+    /// <summary>%LOCALAPPDATA%\Win11DynamicIsland: all app data.</summary>
     public static string DataDir => Path.Combine(Local, "Win11DynamicIsland");
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");
     public static string SessionLock => Path.Combine(DataDir, "session.lock");
@@ -13,7 +13,7 @@ public static class AppPaths
     public static string WeatherCache => Path.Combine(CacheDir, "weather.json");
     public static string LogDir => Path.Combine(DataDir, "logs");
 
-    /// <summary>%LOCALAPPDATA%\Programs\Win11DynamicIsland — куда ставится программа.</summary>
+    /// <summary>%LOCALAPPDATA%\Programs\Win11DynamicIsland: install location.</summary>
     public static string InstallDir => Path.Combine(Local, "Programs", "Win11DynamicIsland");
     public static string InstalledExe => Path.Combine(InstallDir, "Win11DynamicIsland.exe");
 
@@ -22,10 +22,10 @@ public static class AppPaths
     public static bool IsRunningInstalled =>
         string.Equals(Path.GetFullPath(CurrentExe), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Старое имя проекта: данные оттуда переносятся при первом запуске.</summary>
+    /// <summary>Legacy project name: data is migrated from there on first run.</summary>
     private static string LegacyDataDir => Path.Combine(Local, "Ost" + "rovok");
 
-    /// <summary>Перенести данные из папки со старым именем (докопировать недостающее, старую удалить).</summary>
+    /// <summary>Migrate data from the legacy folder (copy what is missing, then delete the old folder).</summary>
     private static void MigrateLegacy()
     {
         try

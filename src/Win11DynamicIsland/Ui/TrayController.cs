@@ -6,7 +6,7 @@ using Win11DynamicIsland.Core;
 
 namespace Win11DynamicIsland.Ui;
 
-/// <summary>Значок в трее и его меню.</summary>
+/// <summary>Tray icon and its menu.</summary>
 public sealed class TrayController : IDisposable
 {
     private TaskbarIcon? _icon;
@@ -15,11 +15,11 @@ public sealed class TrayController : IDisposable
     {
         var menu = new ContextMenu();
         menu.SetResourceReference(FrameworkElement.StyleProperty, "DarkMenu");
-        menu.Items.Add(Item("Открыть остров", () => { if (App.Island == null) App.Current.ShowIsland(); App.Island?.Expand("home"); }));
-        menu.Items.Add(Item("Настройки", () => App.Current.OpenSettings()));
+        menu.Items.Add(Item(Loc.T("Открыть остров"), () => { if (App.Island == null) App.Current.ShowIsland(); App.Island?.Expand("home"); }));
+        menu.Items.Add(Item(Loc.T("Настройки"), () => App.Current.OpenSettings()));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Вернуть вид Windows", () => App.Current.EmergencyRestore()));
-        menu.Items.Add(Item("Выход", () => App.Current.ExitApp()));
+        menu.Items.Add(Item(Loc.T("Вернуть вид Windows"), () => App.Current.EmergencyRestore()));
+        menu.Items.Add(Item(Loc.T("Выход"), () => App.Current.ExitApp()));
 
         _icon = new TaskbarIcon
         {
@@ -40,7 +40,7 @@ public sealed class TrayController : IDisposable
     public void Notify(string title, string text)
     {
         try { _icon?.ShowNotification(title, text); }
-        catch (Exception ex) { Log.Warn("Уведомление не показано: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Notification not shown: " + ex.Message); }
     }
 
     private static MenuItem Item(string header, Action action)

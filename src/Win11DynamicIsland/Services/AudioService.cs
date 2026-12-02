@@ -3,7 +3,7 @@ using Win11DynamicIsland.Core;
 
 namespace Win11DynamicIsland.Services;
 
-/// <summary>Уровень звука (для эквалайзера) и громкость устройства вывода по умолчанию.</summary>
+/// <summary>Audio level (for the equalizer) and volume of the default output device.</summary>
 public sealed class AudioService : IDisposable
 {
     private MMDeviceEnumerator? _enum;
@@ -16,7 +16,7 @@ public sealed class AudioService : IDisposable
         {
             try
             {
-                // Переспрашиваем устройство раз в 5 с: пользователь мог переключить наушники/колонки
+                // Re-query the device every 5 s: the user may have switched headphones/speakers
                 if (_dev == null || DateTime.UtcNow - _devAt > TimeSpan.FromSeconds(5))
                 {
                     _enum ??= new MMDeviceEnumerator();
@@ -33,7 +33,7 @@ public sealed class AudioService : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Warn("Нет устройства вывода: " + ex.Message);
+                Log.Warn("No output device: " + ex.Message);
                 _dev = null;
                 return null;
             }

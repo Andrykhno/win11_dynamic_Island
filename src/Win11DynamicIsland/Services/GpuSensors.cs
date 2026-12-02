@@ -10,14 +10,14 @@ public sealed record GpuReading(
     double? VramUsedGb, double? VramTotalGb);
 
 /// <summary>
-/// Датчики видеокарты AMD через драйвер (ADL, atiadlxx.dll) — без прав администратора.
-/// Видеопамять — счётчики Windows «GPU Adapter Memory».
+/// AMD GPU sensors through the driver (ADL, atiadlxx.dll), no elevation needed.
+/// VRAM usage comes from the Windows "GPU Adapter Memory" counters.
 /// </summary>
 public sealed class GpuSensors : IDisposable
 {
     // ADLSensorType (Overdrive 8 PMLog)
     private const int CLK_GFX = 1, TEMP_EDGE = 8, TEMP_MEM = 9, FAN_RPM = 14, FAN_PCT = 15,
-        ACTIVITY_GFX = 19, ASIC_POWER = 23, TEMP_HOTSPOT = 27, BOARD_POWER = 73; // 73 проверен на RX 9060 XT
+        ACTIVITY_GFX = 19, ASIC_POWER = 23, TEMP_HOTSPOT = 27, BOARD_POWER = 73; // 73 verified on an RX 9060 XT
 
     private IntPtr _ctx;
     private int _adapter = -1;
@@ -58,7 +58,7 @@ public sealed class GpuSensors : IDisposable
         return new GpuReading(valid, _name, load, temp, hot, mem, rpm, pct, power, clk, used, total ?? _vramTotal);
     }
 
-    /// <summary>Все поддерживаемые датчики (для отладки: --probe-gpu).</summary>
+    /// <summary>All supported sensors (for debugging: --probe-gpu).</summary>
     public string Dump()
     {
         Init();
@@ -100,7 +100,7 @@ public sealed class GpuSensors : IDisposable
             if (_adapter >= 0 && ADL2_Adapter_MemoryInfo2_Get(_ctx, _adapter, out var mi) == 0)
             {
                 var gb = mi.iMemorySize / 1073741824.0;
-                if (gb is >= 1 and <= 64) _vramTotal = Math.Round(gb); // неправдоподобное значение не показываем
+                if (gb is >= 1 and <= 64) _vramTotal = Math.Round(gb); // do not show implausible values
             }
         }
         catch (DllNotFoundException) { _ctx = IntPtr.Zero; }
@@ -127,7 +127,7 @@ public sealed class GpuSensors : IDisposable
                 for (var i = 0; i < count; i++)
                 {
                     var v = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(buf, i * 24 + 16));
-                    if (v > max) max = v; // самый занятый адаптер — дискретная видеокарта
+                    if (v > max) max = v; // the busiest adapter is the discrete GPU
                 }
                 return (max / 1073741824.0, null);
             }

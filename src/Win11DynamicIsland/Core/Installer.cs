@@ -5,8 +5,8 @@ using Microsoft.Win32;
 namespace Win11DynamicIsland.Core;
 
 /// <summary>
-/// Установка без прав администратора: Win11DynamicIsland.exe --install копирует себя в
-/// %LOCALAPPDATA%\Programs\Win11DynamicIsland, добавляет ярлык в «Пуск», запись в «Приложения» и автозапуск.
+/// Install without elevation: Win11DynamicIsland.exe --install copies itself to
+/// %LOCALAPPDATA%\Programs\Win11DynamicIsland, adds a Start menu shortcut, an Apps entry and autostart.
 /// </summary>
 public static class Installer
 {
@@ -26,7 +26,7 @@ public static class Installer
             if (!AppPaths.IsRunningInstalled)
                 File.Copy(AppPaths.CurrentExe, AppPaths.InstalledExe, overwrite: true);
 
-            // Скрипт хука Claude Code, если лежит рядом
+            // Claude Code hook script, if it sits next to the exe
             var hookSrc = Path.Combine(Path.GetDirectoryName(AppPaths.CurrentExe)!, "claude-hook.ps1");
             if (File.Exists(hookSrc) && !AppPaths.IsRunningInstalled)
                 File.Copy(hookSrc, Path.Combine(AppPaths.InstallDir, "claude-hook.ps1"), true);
@@ -36,12 +36,12 @@ public static class Installer
             Autostart.Enable(AppPaths.InstalledExe);
 
             Process.Start(new ProcessStartInfo(AppPaths.InstalledExe) { UseShellExecute = true, WorkingDirectory = AppPaths.InstallDir });
-            Log.Info("Установка завершена");
+            Log.Info("Installation complete");
             return 0;
         }
         catch (Exception ex)
         {
-            Log.Error("Ошибка установки", ex);
+            Log.Error("Installation failed", ex);
             System.Windows.MessageBox.Show("Не удалось установить: " + ex.Message, "Dynamic Island");
             return 1;
         }
@@ -62,7 +62,7 @@ public static class Installer
 
         var dirs = $"\"{AppPaths.InstallDir}\"";
         if (removeData == System.Windows.MessageBoxResult.Yes) dirs += $" \"{AppPaths.DataDir}\"";
-        // exe не может удалить сам себя, поэтому чистим папку после выхода
+        // An exe cannot delete itself, so the folder is cleaned up after exit
         Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q {dirs}")
         {
             CreateNoWindow = true,
@@ -72,7 +72,7 @@ public static class Installer
         return 0;
     }
 
-    /// <summary>Попросить работающую копию выйти (чисто, с возвратом вида Windows).</summary>
+    /// <summary>Ask the running copy to exit (cleanly, restoring the Windows shell).</summary>
     public static void StopRunningInstance()
     {
         try
@@ -93,7 +93,7 @@ public static class Installer
                 try { p.Kill(); p.WaitForExit(2000); } catch { }
             }
         }
-        catch (Exception ex) { Log.Warn("Не удалось остановить копию: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Could not stop the running copy: " + ex.Message); }
     }
 
     private static void RegisterUninstall()
@@ -130,6 +130,6 @@ public static class Installer
             lnk.IconLocation = AppPaths.InstalledExe + ",0";
             lnk.Save();
         }
-        catch (Exception ex) { Log.Warn("Ярлык не создан: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Shortcut not created: " + ex.Message); }
     }
 }

@@ -9,10 +9,10 @@ using Win11DynamicIsland.Ui;
 
 namespace Win11DynamicIsland.Island;
 
-/// <summary>Центр управления на «Главной» и вкладка «Свет».</summary>
+/// <summary>Control center on the Home tab and the Light tab.</summary>
 public partial class IslandWindow
 {
-    // ───────────────────────── Переключатели ─────────────────────────
+    // ───────────────────────── Toggles ─
 
     private sealed class CtlRow
     {
@@ -30,16 +30,16 @@ public partial class IslandWindow
         _ctl.Clear();
         AddCtl(ControlsList, "wifi", "I.Wifi", "Wi‑Fi", async () => { await App.Controls.ToggleWifiAsync(); RefreshControls(); }, "ms-settings:network-wifi");
         AddCtl(ControlsList, "bt", "I.Bluetooth", "Bluetooth", async () => { await App.Controls.ToggleBluetoothAsync(); RefreshControls(); }, "ms-settings:bluetooth");
-        AddCtl(ControlsList, "theme", "I.Contrast", "Тёмная тема", () => { App.Controls.ToggleTheme(); RefreshControls(); return Task.CompletedTask; }, "ms-settings:colors");
-        AddCtl(ControlsList, "mic", "I.Mic", "Микрофон", () => { App.Controls.ToggleMic(); RefreshControls(); return Task.CompletedTask; }, "ms-settings:sound");
-        AddCtl(ControlsList, "night", "I.Night", "Ночной свет", () => { var on = !SettingsStore.Current.NightOn; SettingsStore.Update(s => s.NightOn = on); App.Gamma.SetNight(on, SettingsStore.Current.NightStrength); RefreshControls(); return Task.CompletedTask; }, "ms-settings:nightlight");
+        AddCtl(ControlsList, "theme", "I.Contrast", Loc.T("Тёмная тема"), () => { App.Controls.ToggleTheme(); RefreshControls(); return Task.CompletedTask; }, "ms-settings:colors");
+        AddCtl(ControlsList, "mic", "I.Mic", Loc.T("Микрофон"), () => { App.Controls.ToggleMic(); RefreshControls(); return Task.CompletedTask; }, "ms-settings:sound");
+        AddCtl(ControlsList, "night", "I.Night", Loc.T("Ночной свет"), () => { var on = !SettingsStore.Current.NightOn; SettingsStore.Update(s => s.NightOn = on); App.Gamma.SetNight(on, SettingsStore.Current.NightStrength); RefreshControls(); return Task.CompletedTask; }, "ms-settings:nightlight");
         BuildNightSlider();
-        AddCtl(ControlsList, "bin", "I.Trash", "Корзина", () => { RecycleService.Open(); return Task.CompletedTask; }, null);
-        AddCtl(ControlsList, "bin-empty", "I.Trash", "Очистить корзину", EmptyBinAsync, null);
+        AddCtl(ControlsList, "bin", "I.Trash", Loc.T("Корзина"), () => { RecycleService.Open(); return Task.CompletedTask; }, null);
+        AddCtl(ControlsList, "bin-empty", "I.Trash", Loc.T("Очистить корзину"), EmptyBinAsync, null);
         RefreshControls();
     }
 
-    // Ползунок силы ночного света: виден, только когда ночной свет включён
+    // Night light strength slider: visible only while night light is on
     private FrameworkElement? _nightRow;
     private Slider? _nightSlider;
     private TextBlock? _nightValue;
@@ -47,19 +47,19 @@ public partial class IslandWindow
 
     private bool _binArmed;
 
-    /// <summary>Очистка корзины — только со второго нажатия.</summary>
+    /// <summary>Emptying the recycle bin requires a second click.</summary>
     private async Task EmptyBinAsync()
     {
         if (!_binArmed)
         {
             _binArmed = true;
-            SetCtl("bin-empty", "Нажмите ещё раз", true);
+            SetCtl("bin-empty", Loc.T("Нажмите ещё раз"), true);
             await Task.Delay(4000);
             if (_binArmed) { _binArmed = false; RefreshControls(); }
             return;
         }
         _binArmed = false;
-        SetCtl("bin-empty", "Очищаю…", false);
+        SetCtl("bin-empty", Loc.T("Очищаю…"), false);
         await Task.Run(RecycleService.Empty);
         RefreshControls();
     }
@@ -88,7 +88,7 @@ public partial class IslandWindow
             App.Gamma.SetNight(true, p);
             SettingsStore.Update(st => st.NightStrength = p);
         };
-        // строка сразу под «Ночным светом»
+        // row right below "Night light"
         var idx = ControlsList.Children.IndexOf(_ctl["night"].Button);
         ControlsList.Children.Insert(idx + 1, g);
         _nightRow = g;
@@ -153,27 +153,27 @@ public partial class IslandWindow
         if (_ctl.Count == 0) return;
         var c = App.Controls;
         if (!c.RadiosReady) SetCtl("wifi", "…", false);
-        else if (c.HasWifi) SetCtl("wifi", c.WifiOn ? c.WifiName ?? "Вкл" : "Выкл", c.WifiOn);
-        else SetCtl("wifi", c.WiredConnected ? "Кабель" : "Нет сети", false);
+        else if (c.HasWifi) SetCtl("wifi", c.WifiOn ? c.WifiName ?? Loc.T("Вкл") : Loc.T("Выкл"), c.WifiOn);
+        else SetCtl("wifi", c.WiredConnected ? Loc.T("Кабель") : Loc.T("Нет сети"), false);
 
         if (!c.RadiosReady) SetCtl("bt", "…", false);
-        else if (c.HasBluetooth) SetCtl("bt", c.BluetoothOn ? "Вкл" : "Выкл", c.BluetoothOn);
-        else SetCtl("bt", "Нет адаптера", false);
+        else if (c.HasBluetooth) SetCtl("bt", c.BluetoothOn ? Loc.T("Вкл") : Loc.T("Выкл"), c.BluetoothOn);
+        else SetCtl("bt", Loc.T("Нет адаптера"), false);
 
-        SetCtl("theme", c.DarkTheme ? "Вкл" : "Выкл", c.DarkTheme);
+        SetCtl("theme", c.DarkTheme ? Loc.T("Вкл") : Loc.T("Выкл"), c.DarkTheme);
         var mic = c.MicMuted;
-        SetCtl("mic", mic == null ? "Нет" : mic.Value ? "Выкл" : "Вкл", mic == false);
+        SetCtl("mic", mic == null ? Loc.T("Нет") : mic.Value ? Loc.T("Выкл") : Loc.T("Вкл"), mic == false);
         var (binCount, binBytes) = RecycleService.Query();
-        SetCtl("bin", binCount == 0 ? "Пусто" : $"{binCount} · {RecycleService.FormatSize(binBytes)}", false);
+        SetCtl("bin", binCount == 0 ? Loc.T("Пусто") : $"{binCount} · {RecycleService.FormatSize(binBytes)}", false);
         if (!_binArmed) SetCtl("bin-empty", "", false);
         var night = SettingsStore.Current.NightOn;
-        SetCtl("night", night ? "Вкл" : "Выкл", night);
+        SetCtl("night", night ? Loc.T("Вкл") : Loc.T("Выкл"), night);
         UpdateNightSlider(night);
     }
 
     private void ShowPower(bool show) { }
 
-    // ───────────────────────── Свет: подсветка ПК ─────────────────────────
+    // ───────────────────────── Light: PC lighting ─
 
     private static readonly string[] RgbPalette =
     {
@@ -192,7 +192,7 @@ public partial class IslandWindow
 
         var monitorsTask = App.Monitors.RefreshAsync();
         var ok = await App.Rgb.ConnectAsync();
-        await monitorsTask; // названия мониторов нужны для выбора экрана
+        await monitorsTask; // monitor names are needed for the screen picker
         RgbSkel.Visibility = Visibility.Collapsed;
         if (ok) BuildRgb();
         else ShowRgbOffline();
@@ -208,8 +208,8 @@ public partial class IslandWindow
         var exe = RgbService.FindOpenRgbExe();
         RgbLaunch.Visibility = exe != null ? Visibility.Visible : Visibility.Collapsed;
         RgbOfflineText.Text = exe != null
-            ? "OpenRGB установлен, но не запущен. Запустите его, и остров подключится."
-            : "Подсветкой управляет бесплатная программа OpenRGB. Установите её с openrgb.org, один раз запустите от администратора, чтобы она нашла плату MSI, и включите SDK Server. MSI Center при этом нужно закрыть.";
+            ? Loc.T("OpenRGB установлен, но не запущен. Запустите его, и остров подключится.")
+            : Loc.T("Подсветкой управляет бесплатная программа OpenRGB. Установите её с openrgb.org, один раз запустите от администратора, чтобы она нашла плату MSI, и включите SDK Server. MSI Center при этом нужно закрыть.");
     }
 
     private void BuildRgb()
@@ -217,21 +217,21 @@ public partial class IslandWindow
         var s = SettingsStore.Current;
         RgbPanel.Visibility = Visibility.Visible;
         _updatingRgb = true;
-        RgbPower.Content = s.RgbOn ? "Выключить" : "Включить";
+        RgbPower.Content = s.RgbOn ? Loc.T("Выключить") : Loc.T("Включить");
         RgbBright.Value = s.RgbBrightness;
         RgbHex.Text = s.RgbColor;
         _updatingRgb = false;
         RgbBrightText.Text = $"{s.RgbBrightness}%";
 
         RgbSwatches.Children.Clear();
-        // «Выкл» — подсветка полностью погашена; «Экран» — повторяет цвет экрана
-        RgbSwatches.Children.Add(ModeSwatch("I.Off", "Выключить подсветку", !s.RgbOn, async () =>
+        // "Off" turns lighting off completely; "Screen" follows the screen color
+        RgbSwatches.Children.Add(ModeSwatch("I.Off", Loc.T("Выключить подсветку"), !s.RgbOn, async () =>
         {
             SettingsStore.Update(st => { st.RgbOn = false; st.RgbScreen = false; });
             BuildRgb();
             await ApplyRgbAsync();
         }));
-        RgbSwatches.Children.Add(ModeSwatch("I.Monitor", "Повторять цвет экрана", s.RgbOn && s.RgbScreen, async () =>
+        RgbSwatches.Children.Add(ModeSwatch("I.Monitor", Loc.T("Повторять цвет экрана"), s.RgbOn && s.RgbScreen, async () =>
         {
             SettingsStore.Update(st => { st.RgbOn = true; st.RgbScreen = true; });
             BuildRgb();
@@ -263,7 +263,7 @@ public partial class IslandWindow
         RgbDevices.Children.Clear();
         if (App.Rgb.Devices.Count == 0)
         {
-            var none = new TextBlock { Text = "OpenRGB не нашёл устройств. Запустите его один раз от администратора.", TextWrapping = TextWrapping.Wrap };
+            var none = new TextBlock { Text = Loc.T("OpenRGB не нашёл устройств. Запустите его один раз от администратора."), TextWrapping = TextWrapping.Wrap };
             none.SetResourceReference(StyleProperty, "Muted");
             RgbDevices.Children.Add(none);
             return;
@@ -300,18 +300,18 @@ public partial class IslandWindow
 
     private static string DeviceType(string t) => t switch
     {
-        "Motherboard" => "Плата",
-        "Dram" => "Память",
-        "Gpu" => "Видеокарта",
-        "Cooler" => "Охлаждение",
-        "LedStrip" => "Лента",
-        "Keyboard" => "Клавиатура",
-        "Mouse" => "Мышь",
-        "Headset" => "Гарнитура",
-        _ => "Устройство",
+        "Motherboard" => Loc.T("Плата"),
+        "Dram" => Loc.T("Память"),
+        "Gpu" => Loc.T("Видеокарта"),
+        "Cooler" => Loc.T("Охлаждение"),
+        "LedStrip" => Loc.T("Лента"),
+        "Keyboard" => Loc.T("Клавиатура"),
+        "Mouse" => Loc.T("Мышь"),
+        "Headset" => Loc.T("Гарнитура"),
+        _ => Loc.T("Устройство"),
     };
 
-    /// <summary>Выбор монитора для режима «Экран».</summary>
+    /// <summary>Monitor picker for Screen mode.</summary>
     private void BuildScreenPick()
     {
         var s = SettingsStore.Current;
@@ -381,7 +381,7 @@ public partial class IslandWindow
     private async void RgbLaunch_Click(object sender, RoutedEventArgs e)
     {
         if (!RgbService.LaunchOpenRgb()) return;
-        RgbOfflineText.Text = "Запускаю OpenRGB…";
+        RgbOfflineText.Text = Loc.T("Запускаю OpenRGB…");
         for (var i = 0; i < 10; i++)
         {
             await Task.Delay(1000);
@@ -393,7 +393,7 @@ public partial class IslandWindow
             }
         }
         ShowRgbOffline();
-        RgbOfflineText.Text += " Если окно OpenRGB открылось, включите в нём SDK Server.";
+        RgbOfflineText.Text += Loc.T(" Если окно OpenRGB открылось, включите в нём SDK Server.");
     }
 
     private async void RgbRetry_Click(object sender, RoutedEventArgs e) => await LoadLightAsync();
@@ -405,7 +405,7 @@ public partial class IslandWindow
         await SetRgbColor($"#{c.Value.R:X2}{c.Value.G:X2}{c.Value.B:X2}");
     }
 
-    /// <summary>Введён полный HEX — применяем сразу, без кнопки.</summary>
+    /// <summary>A full HEX value was typed: apply immediately, no button needed.</summary>
     private async void RgbHex_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (_updatingRgb || !RgbHex.IsKeyboardFocused) return;
@@ -425,7 +425,7 @@ public partial class IslandWindow
     private async void RgbPower_Click(object sender, RoutedEventArgs e)
     {
         SettingsStore.Update(s => s.RgbOn = !s.RgbOn);
-        RgbPower.Content = SettingsStore.Current.RgbOn ? "Выключить" : "Включить";
+        RgbPower.Content = SettingsStore.Current.RgbOn ? Loc.T("Выключить") : Loc.T("Включить");
         BuildRgb();
         await ApplyRgbAsync();
     }
@@ -443,9 +443,9 @@ public partial class IslandWindow
         await ApplyRgbAsync();
     }
 
-    // ───────────────────────── Свет: яркость мониторов ─────────────────────────
-    // Один ползунок на монитор, 0–100 %: верхние 70 % — подсветка монитора (DDC/CI),
-    // нижние 30 % — дополнительное затемнение картинки цветовой кривой (ниже минимума монитора).
+    // ───────────────────────── Light: monitor brightness ─────────────────────────
+    // One slider per monitor, 0-100%: the upper 70% drive the monitor backlight (DDC/CI),
+    // the lower 30% dim the picture further via the gamma ramp (below the monitor minimum).
 
     private const double HwPart = 30;
     private readonly List<(MonitorInfo Info, Slider Slider, TextBlock Value)> _monRows = new();
@@ -463,7 +463,7 @@ public partial class IslandWindow
         var min = App.Gamma.MinDim;
         if (!m.Supported)
         {
-            // без DDC/CI — только затемнение картинки на всём ходу ползунка
+            // no DDC/CI: the whole slider range only dims the picture
             App.Gamma.SetDim(m.Device, min + (1 - min) * level / 100.0);
         }
         else if (level >= HwPart)
@@ -487,14 +487,14 @@ public partial class IslandWindow
         var mons = App.Monitors.Monitors;
         if (mons.Count == 0)
         {
-            var t = new TextBlock { Text = "Мониторы не найдены." };
+            var t = new TextBlock { Text = Loc.T("Мониторы не найдены.") };
             t.SetResourceReference(StyleProperty, "Muted");
             MonList.Children.Add(t);
             return;
         }
         if (mons.Count >= 2)
         {
-            var all = MonitorRow("Все мониторы", (int)mons.Average(LevelOf), true, null, v =>
+            var all = MonitorRow(Loc.T("Все мониторы"), (int)mons.Average(LevelOf), true, null, v =>
             {
                 foreach (var r in _monRows)
                 {
@@ -508,7 +508,7 @@ public partial class IslandWindow
         foreach (var m in mons)
         {
             var info = m;
-            var hint = m.Supported ? null : "Нет DDC/CI: меняется только яркость картинки";
+            var hint = m.Supported ? null : Loc.T("Нет DDC/CI: меняется только яркость картинки");
             var row = MonitorRow(m.Name, LevelOf(m), false, hint, v => SetLevel(info, v), out var slider, out var value);
             _monRows.Add((m, slider, value));
             MonList.Children.Add(row);

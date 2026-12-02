@@ -6,14 +6,14 @@ using System.Windows.Media.Imaging;
 namespace Win11DynamicIsland.Island;
 
 /// <summary>
-/// Матовое стекло без отдельных окон: остров снимает экран под собой (сам себя он на снимках
-/// не видит — окно исключено из захвата), уменьшает картинку в 8 раз, размывает её и рисует
-/// внутри своей формы. Поэтому размытие всегда совпадает с капсулой и есть с первого кадра.
+/// Frosted glass without extra windows: the island captures the screen beneath itself (it does not
+/// see itself, the window is excluded from capture), downscales the image 8x, blurs it and draws it
+/// inside its own shape. So the blur always matches the capsule and is there from the first frame.
 /// </summary>
 internal sealed class Frost
 {
     public const int Down = 8;
-    /// <summary>Средняя яркость стекла (0–255). Чем меньше, тем темнее и читаемее.</summary>
+    /// <summary>Target glass luminance (0-255). Lower = darker and more readable.</summary>
     public const double TargetLuma = 72;
     private int[] _px = Array.Empty<int>();
     private int[] _tmp = Array.Empty<int>();
@@ -22,12 +22,12 @@ internal sealed class Frost
 
     public WriteableBitmap? Bitmap { get; private set; }
 
-    /// <summary>Убрать окно из любых снимков экрана (в том числе из нашего). Нужна Windows 10 2004+.</summary>
+    /// <summary>Exclude the window from any screen capture (ours included). Requires Windows 10 2004+.</summary>
     public static bool ExcludeFromCapture(IntPtr hwnd) => SetWindowDisplayAffinity(hwnd, 0x11 /* WDA_EXCLUDEFROMCAPTURE */);
 
     public static void IncludeInCapture(IntPtr hwnd) => SetWindowDisplayAffinity(hwnd, 0);
 
-    /// <summary>Снять область экрана (физические пиксели). true — картинка изменилась.</summary>
+    /// <summary>Capture a screen region (physical pixels). Returns true if the image changed.</summary>
     public bool CaptureScreen(int x, int y, int w, int h)
     {
         var bw = Math.Max(4, w / Down);
@@ -40,7 +40,7 @@ internal sealed class Frost
         {
             biSize = Marshal.SizeOf<BITMAPINFO>(),
             biWidth = bw,
-            biHeight = -bh, // сверху вниз
+            biHeight = -bh, // top-down
             biPlanes = 1,
             biBitCount = 32,
         };
@@ -64,7 +64,7 @@ internal sealed class Frost
         return Finish();
     }
 
-    /// <summary>То же из готовой картинки (режим --snapshot).</summary>
+    /// <summary>Same, from an existing image (--snapshot mode).</summary>
     public bool CaptureImage(BitmapSource src, Int32Rect rect)
     {
         var bw = Math.Max(4, rect.Width / Down);
@@ -93,19 +93,19 @@ internal sealed class Frost
 
     private bool Finish()
     {
-        // Две пары проходов коробчатого размытия ≈ гауссово, радиус ~16 px на экране
+        // Two pairs of box-blur passes ≈ Gaussian, ~16 px radius on screen
         for (var pass = 0; pass < 2; pass++)
         {
             BoxBlur(_px, _tmp, _bw, _bh, 2, horizontal: true);
             BoxBlur(_tmp, _px, _bw, _bh, 2, horizontal: false);
         }
-        // Дымчатое стекло: под любым фоном средняя яркость приводится к одной тёмной глубине.
-        // Светлый фон сильно затемняется (без мутной серой плашки), тёмный почти не меняется.
+        // Smoky glass: the mean luminance is brought to one dark level on any background.
+        // Light backgrounds are darkened a lot (no muddy grey slab), dark ones barely change.
         double sum = 0;
         foreach (var c in _px) sum += 0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255);
         var mean = sum / Math.Max(1, _px.Length);
-        // Без автозатемнения: стекло как раньше, только лёгкое приглушение (как при ползунке 45 %)
-        // Как акрил Windows: фон приглушается сильнее и сжимается к тёмной середине, поэтому стекло матовое и на светлом фоне
+        // No auto-darkening: plain glass with light dimming (as with the old 45% slider)
+        // Like Windows acrylic: the background is dimmed harder and compressed toward a dark midpoint, so the glass stays frosted on light backgrounds too
         var k = 0.5;
         long hash = 17;
         for (var i = 0; i < _px.Length; i++)
@@ -113,13 +113,13 @@ internal sealed class Frost
             var c = _px[i];
             double r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
             var l = 0.299 * r + 0.587 * g + 0.114 * b;
-            // размытие сереет цвета: возвращаем насыщенность, затем затемняем
+            // blur greys colors out: restore saturation, then darken
             r = (l + (r - l) * 1.4) * k + 8;
             g = (l + (g - l) * 1.4) * k + 8;
             b = (l + (b - l) * 1.4) * k + 8;
             var v = (255 << 24) | (Clamp(r) << 16) | (Clamp(g) << 8) | Clamp(b);
             _px[i] = v;
-            hash = hash * 31 + (v & 0xF0F0F0); // мелкий шум не считаем изменением
+            hash = hash * 31 + (v & 0xF0F0F0); // ignore tiny noise when detecting changes
         }
         if (Bitmap != null && hash == _hash) return false;
         _hash = hash;

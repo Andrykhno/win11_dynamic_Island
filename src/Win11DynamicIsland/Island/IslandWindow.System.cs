@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using Win11DynamicIsland.Ui;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,7 +9,7 @@ using Win11DynamicIsland.Services;
 
 namespace Win11DynamicIsland.Island;
 
-/// <summary>Вкладка «Система»: нагрузка и температуры (вместо тормозящего оверлея Alt+R).</summary>
+/// <summary>System tab: load and temperatures (instead of the laggy Alt+R overlay).</summary>
 public partial class IslandWindow
 {
     private readonly DispatcherTimer _sysTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -22,10 +23,10 @@ public partial class IslandWindow
             _sysInit = true;
             _sysTimer.Tick += (_, _) => SystemTick();
             SysCpuName.Text = CpuName();
-            SysCpuTemp.Text = "нужны права администратора";
-            SysCpuTemp.ToolTip = "Windows не отдаёт температуру процессора обычным программам";
+            SysCpuTemp.Text = Loc.T("нужны права администратора");
+            SysCpuTemp.ToolTip = Loc.T("Windows не отдаёт температуру процессора обычным программам");
         }
-        App.Stats.Sample(); // зарядить счётчики, первые цифры — через секунду
+        App.Stats.Sample(); // prime the counters; first numbers arrive after a second
         SystemTick();
         _sysTimer.Start();
     }
@@ -40,8 +41,8 @@ public partial class IslandWindow
             while (_cpuHistory.Count > 60) _cpuHistory.Dequeue();
             DrawCpuGraph();
         }
-        var ru = CultureInfo.GetCultureInfo("ru-RU");
-        SysRam.Text = $"{s.RamUsedGb.ToString("0.0", ru)} / {s.RamTotalGb:0} ГБ";
+        var ru = Loc.Culture;
+        SysRam.Text = $"{s.RamUsedGb.ToString("0.0", ru)} / {s.RamTotalGb:0}{Loc.T(" ГБ")}";
         if (s.RamTotalGb > 0 && SysRamBar.Parent is Border track)
             SysRamBar.Width = track.ActualWidth * Math.Clamp(s.RamUsedGb / s.RamTotalGb, 0, 1);
 
@@ -53,21 +54,21 @@ public partial class IslandWindow
             SysGpuTemp.Text = "";
             SysGpuGrid.Children.Clear();
             SysGpuMsg.Visibility = Visibility.Visible;
-            SysGpuMsg.Text = "Драйвер видеокарты не отдаёт датчики (нужна видеокарта AMD с драйвером Adrenalin).";
+            SysGpuMsg.Text = Loc.T("Драйвер видеокарты не отдаёт датчики (нужна видеокарта AMD с драйвером Adrenalin).");
             return;
         }
         SysGpuMsg.Visibility = Visibility.Collapsed;
         SysGpu.Text = g.Load is { } l ? $"{l:0}%" : "—";
         SysGpuTemp.Text = g.Temp is { } t ? $"{t:0}°" : "";
         SysGpuGrid.Children.Clear();
-        Stat("Хотспот", g.Hotspot is { } h ? $"{h:0}°" : null);
-        Stat("Память", g.MemTemp is { } m ? $"{m:0}°" : null);
-        Stat("Видеопамять", g.VramUsedGb is { } u
-            ? (g.VramTotalGb is { } vt ? $"{u.ToString("0.0", ru)} / {vt:0} ГБ" : $"{u.ToString("0.0", ru)} ГБ")
+        Stat(Loc.T("Хотспот"), g.Hotspot is { } h ? $"{h:0}°" : null);
+        Stat(Loc.T("Память"), g.MemTemp is { } m ? $"{m:0}°" : null);
+        Stat(Loc.T("Видеопамять"), g.VramUsedGb is { } u
+            ? (g.VramTotalGb is { } vt ? $"{u.ToString("0.0", ru)} / {vt:0}{Loc.T(" ГБ")}" : $"{u.ToString("0.0", ru)}{Loc.T(" ГБ")}")
             : null);
-        Stat("Мощность", g.Power is { } p ? $"{p:0} Вт" : null);
-        Stat("Вентилятор", g.FanRpm is { } r ? (g.FanPct is { } fp ? $"{r:0} об/мин · {fp:0}%" : $"{r:0} об/мин") : null);
-        Stat("Частота", g.ClockMhz is { } c ? $"{c:0} МГц" : null);
+        Stat(Loc.T("Мощность"), g.Power is { } p ? $"{p:0}{Loc.T(" Вт")}" : null);
+        Stat(Loc.T("Вентилятор"), g.FanRpm is { } r ? (g.FanPct is { } fp ? $"{r:0}{Loc.T(" об/мин")} · {fp:0}%" : $"{r:0}{Loc.T(" об/мин")}") : null);
+        Stat(Loc.T("Частота"), g.ClockMhz is { } c ? $"{c:0}{Loc.T(" МГц")}" : null);
     }
 
     private void Stat(string name, string? value)

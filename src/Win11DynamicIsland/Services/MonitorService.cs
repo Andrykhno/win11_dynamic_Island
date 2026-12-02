@@ -7,7 +7,7 @@ public sealed class MonitorInfo
 {
     public string Name { get; init; } = "";
     public IntPtr Physical { get; init; }
-    /// <summary>Имя устройства Windows (\\.\DISPLAY1) — для цветовой кривой.</summary>
+    /// <summary>Windows device name (\\.\DISPLAY1), used for the gamma ramp.</summary>
     public string Device { get; init; } = "";
     public bool IsPrimary { get; init; }
     public bool Supported { get; set; }
@@ -18,8 +18,8 @@ public sealed class MonitorInfo
 }
 
 /// <summary>
-/// Яркость мониторов через DDC/CI (dxva2). Вызовы медленные (десятки мс), поэтому всё в фоне,
-/// а изменения ползунка сводятся к последнему значению.
+/// Monitor brightness over DDC/CI (dxva2). Calls are slow (tens of ms), so everything runs in the background
+/// and slider changes are coalesced into the latest value.
 /// </summary>
 public sealed class MonitorService : IDisposable
 {
@@ -30,7 +30,7 @@ public sealed class MonitorService : IDisposable
 
     public IReadOnlyList<MonitorInfo> Monitors { get { lock (_gate) return _monitors.ToList(); } }
 
-    /// <summary>Перечитать мониторы (в фоне).</summary>
+    /// <summary>Re-read the monitors (in the background).</summary>
     public Task RefreshAsync() => Task.Run(() =>
     {
         var list = new List<MonitorInfo>();
@@ -49,7 +49,7 @@ public sealed class MonitorService : IDisposable
             {
                 var m = new MonitorInfo
                 {
-                    Name = !string.IsNullOrWhiteSpace(friendly) ? friendly! : $"Монитор {index}",
+                    Name = !string.IsNullOrWhiteSpace(friendly) ? friendly! : Win11DynamicIsland.Ui.Loc.F("Монитор {0}", index),
                     Physical = arr[i].hPhysicalMonitor,
                     Device = mi.szDevice,
                     IsPrimary = (mi.dwFlags & 1) != 0,
@@ -72,7 +72,7 @@ public sealed class MonitorService : IDisposable
         }
     });
 
-    /// <summary>Поставить яркость в процентах. Быстрые повторы сливаются в одно значение.</summary>
+    /// <summary>Set brightness in percent. Rapid repeats are coalesced into one value.</summary>
     public void SetPercent(MonitorInfo m, int percent)
     {
         if (!m.Supported) return;
@@ -98,7 +98,7 @@ public sealed class MonitorService : IDisposable
             }
             foreach (var (h, v) in batch)
             {
-                if (!SetMonitorBrightness(h, (uint)v)) Log.Warn("Монитор не принял яркость");
+                if (!SetMonitorBrightness(h, (uint)v)) Log.Warn("Monitor rejected the brightness value");
             }
         }
     }
@@ -112,7 +112,7 @@ public sealed class MonitorService : IDisposable
         }
     }
 
-    // ── Имена мониторов (как в «Параметрах»): QueryDisplayConfig ──
+    // ── Monitor names (as shown in Settings): QueryDisplayConfig ──
     private static Dictionary<string, string> FriendlyNames()
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -141,7 +141,7 @@ public sealed class MonitorService : IDisposable
                     map[src.viewGdiDeviceName] = tgt.monitorFriendlyDeviceName;
             }
         }
-        catch (Exception ex) { Log.Warn("Имена мониторов: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Monitor names: " + ex.Message); }
         return map;
     }
 

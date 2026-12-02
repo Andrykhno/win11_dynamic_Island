@@ -6,48 +6,50 @@ namespace Win11DynamicIsland.Core;
 public sealed class AppSettings
 {
     public int Version { get; set; } = 4;
+    /// <summary>Interface language: "ru" or "en".</summary>
+    public string Language { get; set; } = "ru";
 
-    // Общее
+    // General
     public bool Autostart { get; set; } = true;
 
-    // Остров
+    // Island
     public bool IslandEnabled { get; set; } = true;
     public bool DoNotDisturb { get; set; }
-    /// <summary>true — прятать остров в полноэкранных; false — игровой режим (маленькая полупрозрачная капсула).</summary>
+    /// <summary>true: hide the island in fullscreen apps; false: game mode (small compact capsule).</summary>
     public bool HideInFullscreen { get; set; }
     public double GameOpacity { get; set; } = 0.35;
     public bool LyricsEnabled { get; set; } = true;
     public bool WeatherEnabled { get; set; } = true;
 
-    // Погода
+    // Weather
     public string City { get; set; } = "Лондон";
     public double Latitude { get; set; } = 51.5074;
     public double Longitude { get; set; } = -0.1278;
 
-    // Стиль
+    // Style
     public string Accent { get; set; } = "#E8A33D";
     public double CapsuleOpacity { get; set; } = 0.3;
-    /// <summary>Остров полупрозрачный с акриловым (матовым) размытием.</summary>
+    /// <summary>Island is translucent with an acrylic (frosted) blur.</summary>
     public bool ExpandedAcrylic { get; set; } = true;
-    /// <summary>Непрозрачность фона раскрытого острова.</summary>
+    /// <summary>Background opacity of the expanded island.</summary>
     public double ExpandedOpacity { get; set; } = 0.25;
 
-    // Подсветка ПК (OpenRGB)
+    // PC lighting (OpenRGB)
     public string RgbColor { get; set; } = "#E8A33D";
     public int RgbBrightness { get; set; } = 100;
     public bool RgbOn { get; set; } = true;
-    /// <summary>Устройства, у которых подсветка выключена (по имени из OpenRGB).</summary>
+    /// <summary>Devices with lighting turned off (by OpenRGB device name).</summary>
     public List<string> RgbExcluded { get; set; } = new();
-    /// <summary>Подсветка повторяет цвет экрана.</summary>
+    /// <summary>Lighting follows the screen color.</summary>
     public bool RgbScreen { get; set; }
-    /// <summary>С какого монитора брать цвет (\\.\DISPLAYn). Пусто — основной.</summary>
+    /// <summary>Monitor to sample the color from (\\.\DISPLAYn). Empty = primary.</summary>
     public string RgbScreenDevice { get; set; } = "";
 
-    // Свой ночной свет (цветовая кривая)
+    // Own night light (gamma ramp)
     public bool NightOn { get; set; }
-    /// <summary>Корзина живёт на острове, значок на рабочем столе спрятан.</summary>
+    /// <summary>The recycle bin lives on the island; the desktop icon is hidden.</summary>
     public bool HideDesktopBin { get; set; } = true;
-    /// <summary>Затемнение картинки по мониторам (устройство → 1 = без затемнения).</summary>
+    /// <summary>Per-monitor picture dimming (device → 1 = no dimming).</summary>
     public Dictionary<string, double> MonitorDim { get; set; } = new();
     public int NightStrength { get; set; } = 50;
 
@@ -65,7 +67,7 @@ public static class SettingsStore
 
     public static AppSettings Current { get; private set; } = new();
 
-    /// <summary>Вызывается на UI-потоке после любого изменения.</summary>
+    /// <summary>Raised on the UI thread after any change.</summary>
     public static event Action? Changed;
 
     public static void Load()
@@ -78,14 +80,14 @@ public static class SettingsStore
                 Current = JsonSerializer.Deserialize<AppSettings>(text, Json) ?? new AppSettings();
                 if (Current.Version < 2)
                 {
-                    // v2: вместо скрытия в играх — игровой режим
+                    // v2: game mode instead of hiding in games
                     Current.HideInFullscreen = false;
                     Current.Version = 2;
                     Save();
                 }
                 if (Current.Version < 3)
                 {
-                    // v3: матовая полупрозрачная капсула всегда
+                    // v3: always a frosted translucent capsule
                     Current.CapsuleOpacity = 0.5;
                     Current.ExpandedAcrylic = true;
                     Current.Version = 3;
@@ -93,7 +95,7 @@ public static class SettingsStore
                 }
                 if (Current.Version < 4)
                 {
-                    // v4: прозрачнее
+                    // v4: more transparent
                     Current.CapsuleOpacity = 0.3;
                     Current.ExpandedOpacity = 0.25;
                     Current.Version = 4;
@@ -103,7 +105,7 @@ public static class SettingsStore
         }
         catch (Exception ex)
         {
-            Log.Error("Настройки повреждены, используются значения по умолчанию", ex);
+            Log.Error("Settings are corrupted, using defaults", ex);
             try { File.Copy(AppPaths.SettingsFile, AppPaths.SettingsFile + ".bad", true); } catch { }
             Current = new AppSettings();
         }
@@ -120,7 +122,7 @@ public static class SettingsStore
         }
         catch (Exception ex)
         {
-            Log.Error("Не удалось сохранить настройки", ex);
+            Log.Error("Failed to save settings", ex);
         }
     }
 

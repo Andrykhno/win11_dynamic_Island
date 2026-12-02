@@ -4,18 +4,18 @@ using Win11DynamicIsland.Core;
 namespace Win11DynamicIsland.Services;
 
 /// <summary>
-/// Свой ночной свет и глубокое затемнение через цветовую кривую монитора (как f.lux).
-/// Работает без прав администратора; Windows без них разрешает примерно до 3400 K и до 60 % яркости картинки.
-/// Если Windows отклоняет кривую, она ослабляется ступенями до допустимой.
+/// Own night light and deep dimming via the monitor gamma ramp (like f.lux).
+/// Works without elevation; without it Windows allows roughly down to 3400 K and 60% picture brightness.
+/// If Windows rejects a ramp, it is relaxed step by step until accepted.
 /// </summary>
 public sealed class GammaService
 {
-    private readonly Dictionary<string, double> _dim = new(StringComparer.OrdinalIgnoreCase); // устройство → множитель 0.6..1
+    private readonly Dictionary<string, double> _dim = new(StringComparer.OrdinalIgnoreCase); // device → factor 0.6..1
     private bool _nightOn;
     private int _nightStrength = 50;
     private bool _dirty;
 
-    /// <summary>Разрешён ли полный диапазон кривой (разовая настройка с правами администратора).</summary>
+    /// <summary>Whether the full ramp range is allowed (one-time admin setup).</summary>
     public static bool Unlocked
     {
         get
@@ -28,7 +28,7 @@ public sealed class GammaService
         }
     }
 
-    /// <summary>Самая тёмная картинка: без разблокировки Windows не даёт ниже ~60 %.</summary>
+    /// <summary>Darkest picture allowed: without the unlock Windows refuses to go below ~60%.</summary>
     public double MinDim { get; } = Unlocked ? 0.25 : 0.6;
 
     public bool NightOn => _nightOn;
@@ -41,7 +41,7 @@ public sealed class GammaService
         Apply();
     }
 
-    /// <summary>Программное затемнение экрана: 1 — без затемнения, 0.6 — минимум, который позволяет Windows.</summary>
+    /// <summary>Software screen dimming: 1 = none, MinDim = the darkest Windows allows.</summary>
     public void SetDim(string device, double factor)
     {
         _dim[device] = Math.Clamp(factor, MinDim, 1.0);
@@ -52,7 +52,7 @@ public sealed class GammaService
 
     public bool IsActive => _nightOn || _dim.Values.Any(v => v < 0.999);
 
-    /// <summary>Применить ко всем экранам (или к одному).</summary>
+    /// <summary>Apply to all screens (or to one).</summary>
     public void Apply(string? only = null)
     {
         foreach (var dev in Devices())
@@ -65,13 +65,13 @@ public sealed class GammaService
         _dirty = IsActive;
     }
 
-    /// <summary>Периодически: игры и драйвер иногда сбрасывают кривую.</summary>
+    /// <summary>Periodically: games and the driver sometimes reset the ramp.</summary>
     public void Reapply()
     {
         if (_dirty) Apply();
     }
 
-    /// <summary>Вернуть всем экранам обычные цвета (выход, авария, Ctrl+Alt+Shift+R).</summary>
+    /// <summary>Restore normal colors on every screen (exit, crash, Ctrl+Alt+Shift+R).</summary>
     public static void ResetAll()
     {
         foreach (var dev in Devices()) SetRamp(dev, 1, 1, 1);
@@ -79,7 +79,7 @@ public sealed class GammaService
 
     public static int StrengthToKelvin(int s) => (int)Math.Round(6500 - (6500 - (Unlocked ? 1900 : 3400)) * Math.Clamp(s, 0, 100) / 100.0);
 
-    /// <summary>Цвет «белого» для температуры (приближение Таннера Хелланда), нормированный к 1.</summary>
+    /// <summary>White point for a color temperature (Tanner Helland approximation), normalized to 1.</summary>
     private static (double R, double G, double B) KelvinToRgb(int kelvin)
     {
         var t = kelvin / 100.0;
@@ -106,13 +106,13 @@ public sealed class GammaService
         if (dc == IntPtr.Zero) return;
         try
         {
-            // Если Windows не принимает кривую, ослабляем её к обычной ступенями по 10 %
+            // If Windows rejects the ramp, relax it toward identity in 10% steps
             for (var k = 1.0; k >= -0.001; k -= 0.1)
             {
                 double M(double v) => 1 - (1 - v) * k;
                 if (SetDeviceGammaRamp(dc, Ramp(M(r), M(g), M(b)))) return;
             }
-            Log.Warn($"Цветовая кривая не принята: {device}");
+            Log.Warn($"Gamma ramp rejected: {device}");
         }
         finally { DeleteDC(dc); }
     }

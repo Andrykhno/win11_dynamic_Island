@@ -9,7 +9,7 @@ using Windows.Media.Control;
 
 namespace Win11DynamicIsland.Services;
 
-/// <summary>Что сейчас играет: любой плеер, который сообщает о себе Windows (Spotify, браузер и т.д.).</summary>
+/// <summary>Now playing: any player that reports to Windows (Spotify, browsers and so on).</summary>
 public sealed class MediaService
 {
     private readonly Dispatcher _ui = Application.Current.Dispatcher;
@@ -30,8 +30,13 @@ public sealed class MediaService
     public TimeSpan Duration { get; private set; }
     public string? AppId { get; private set; }
     public DateTime LastPlayingAt { get; private set; }
-    /// <summary>Плеер разрешает перемотку через Windows.</summary>
+    /// <summary>The player allows seeking through Windows.</summary>
     public bool CanSeek { get; private set; }
+    public bool CanShuffle { get; private set; }
+    public bool CanRepeat { get; private set; }
+    public bool Shuffle { get; private set; }
+    /// <summary>None, List (playlist) or Track (one song).</summary>
+    public Windows.Media.MediaPlaybackAutoRepeatMode Repeat { get; private set; }
 
     public bool HasTrack => _session != null && Title.Length > 0;
     public string TrackKey => Artist + "\u0001" + Title;
@@ -47,7 +52,7 @@ public sealed class MediaService
         }
     }
 
-    /// <summary>Сменился трек, обложка или состояние воспроизведения.</summary>
+    /// <summary>Track, cover or playback state changed.</summary>
     public event Action? Changed;
 
     public async Task InitAsync()
@@ -61,7 +66,7 @@ public sealed class MediaService
         }
         catch (Exception ex)
         {
-            Log.Error("Медиа-сервис недоступен", ex);
+            Log.Error("Media service unavailable", ex);
         }
     }
 
@@ -82,7 +87,7 @@ public sealed class MediaService
         }
         catch (Exception ex)
         {
-            Log.Warn("Ошибка выбора медиа-сессии: " + ex.Message);
+            Log.Warn("Media session selection error: " + ex.Message);
         }
     }
 
@@ -164,7 +169,7 @@ public sealed class MediaService
         }
         catch (Exception ex)
         {
-            Log.Warn("Не удалось прочитать трек: " + ex.Message);
+            Log.Warn("Failed to read the track: " + ex.Message);
             Changed?.Invoke();
         }
     }
@@ -175,11 +180,15 @@ public sealed class MediaService
         {
             var info = _session?.GetPlaybackInfo();
             var playing = info?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            if (IsPlaying && !playing) _pos = Position; // заморозить позицию на паузе
+            if (IsPlaying && !playing) _pos = Position; // freeze the position on pause
             if (playing && !IsPlaying) _posAt = DateTimeOffset.Now;
             if (playing || IsPlaying) LastPlayingAt = DateTime.Now;
             IsPlaying = playing;
             CanSeek = info?.Controls?.IsPlaybackPositionEnabled == true;
+            CanShuffle = info?.Controls?.IsShuffleEnabled == true;
+            CanRepeat = info?.Controls?.IsRepeatEnabled == true;
+            Shuffle = info?.IsShuffleActive == true;
+            Repeat = info?.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None;
             Changed?.Invoke();
         }
         catch { }
@@ -194,7 +203,7 @@ public sealed class MediaService
             Duration = t.EndTime - t.StartTime;
             _pos = t.Position;
             _posAt = t.LastUpdatedTime == default ? DateTimeOffset.Now : t.LastUpdatedTime;
-            // Некоторые плееры присылают устаревший LastUpdatedTime на паузе
+            // Some players send a stale LastUpdatedTime while paused
             if (!IsPlaying) _posAt = DateTimeOffset.Now;
         }
         catch { }
@@ -203,6 +212,23 @@ public sealed class MediaService
     public async Task PlayPauseAsync() { try { if (_session != null) await _session.TryTogglePlayPauseAsync(); } catch { } }
     public async Task NextAsync() { try { if (_session != null) await _session.TrySkipNextAsync(); } catch { } }
     public async Task PrevAsync() { try { if (_session != null) await _session.TrySkipPreviousAsync(); } catch { } }
+
+    public async Task ToggleShuffleAsync()
+    {
+        try { if (_session != null) await _session.TryChangeShuffleActiveAsync(!Shuffle); } catch { }
+    }
+
+    /// <summary>Off → repeat playlist → repeat one song → off (like Spotify).</summary>
+    public async Task CycleRepeatAsync()
+    {
+        var next = Repeat switch
+        {
+            Windows.Media.MediaPlaybackAutoRepeatMode.None => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+            Windows.Media.MediaPlaybackAutoRepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+            _ => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+        };
+        try { if (_session != null) await _session.TryChangeAutoRepeatModeAsync(next); } catch { }
+    }
 
     public async Task SeekAsync(TimeSpan to)
     {
@@ -218,7 +244,7 @@ public sealed class MediaService
         catch { }
     }
 
-    /// <summary>Показать окно плеера. Запуск всегда от обычного пользователя.</summary>
+    /// <summary>Show the player window. Always launched as the regular user.</summary>
     public void OpenPlayer()
     {
         var id = AppId;
@@ -239,7 +265,7 @@ public sealed class MediaService
         }
         catch (Exception ex)
         {
-            Log.Warn("Не удалось открыть плеер: " + ex.Message);
+            Log.Warn("Failed to open the player: " + ex.Message);
         }
     }
 }

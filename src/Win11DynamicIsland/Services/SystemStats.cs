@@ -6,8 +6,8 @@ namespace Win11DynamicIsland.Services;
 public readonly record struct StatsSample(bool Valid, double Cpu, double Gpu, double RamPercent, double RamUsedGb, double RamTotalGb);
 
 /// <summary>
-/// Нагрузка ПК: ЦП (GetSystemTimes), ГП (счётчики PDH «GPU Engine», 3D), ОЗУ (GlobalMemoryStatusEx).
-/// Считается только когда спрашивают, фоновых опросов нет.
+/// PC load: CPU (GetSystemTimes), GPU (PDH "GPU Engine" 3D counters), RAM (GlobalMemoryStatusEx).
+/// Computed only on request; there is no background polling.
 /// </summary>
 public sealed class SystemStats : IDisposable
 {
@@ -15,27 +15,27 @@ public sealed class SystemStats : IDisposable
     private long _idle, _kernel, _user;
     private DateTime _last = DateTime.MinValue;
 
-    /// <summary>Снять замер. Первый замер (или после долгой паузы) только «заряжает» счётчики и возвращает Valid=false.</summary>
+    /// <summary>Take a sample. The first sample (or one after a long pause) only primes the counters and returns Valid=false.</summary>
     public StatsSample Sample()
     {
         var now = DateTime.UtcNow;
         var fresh = now - _last < TimeSpan.FromSeconds(5);
         _last = now;
 
-        // ЦП
+        // CPU
         double cpu = 0;
         if (GetSystemTimes(out var idle, out var kernel, out var user))
         {
             var dIdle = idle - _idle;
-            var dTotal = kernel - _kernel + (user - _user); // kernel включает idle
+            var dTotal = kernel - _kernel + (user - _user); // kernel time includes idle
             if (dTotal > 0) cpu = Math.Clamp(100.0 * (dTotal - dIdle) / dTotal, 0, 100);
             _idle = idle; _kernel = kernel; _user = user;
         }
 
-        // ГП
+        // GPU
         var gpu = SampleGpu();
 
-        // ОЗУ
+        // RAM
         var ms = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
         double ramPct = 0, used = 0, total = 0;
         if (GlobalMemoryStatusEx(ref ms))
@@ -57,7 +57,7 @@ public sealed class SystemStats : IDisposable
                 if (PdhOpenQuery(null, IntPtr.Zero, out _query) != 0) { _query = IntPtr.Zero; return null; }
                 if (PdhAddEnglishCounter(_query, @"\GPU Engine(*engtype_3D)\Utilization Percentage", IntPtr.Zero, out _gpuCounter) != 0)
                 {
-                    Log.Warn("Счётчик нагрузки видеокарты недоступен");
+                    Log.Warn("GPU load counter unavailable");
                     PdhCloseQuery(_query);
                     _query = IntPtr.Zero;
                     return null;
@@ -73,7 +73,7 @@ public sealed class SystemStats : IDisposable
             {
                 if (PdhGetFormattedCounterArray(_gpuCounter, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, ref size, out var count, buf) != 0) return null;
                 double sum = 0;
-                var item = 8 + 16; // указатель на имя + PDH_FMT_COUNTERVALUE
+                var item = 8 + 16; // name pointer + PDH_FMT_COUNTERVALUE
                 for (var i = 0; i < count; i++)
                 {
                     var off = i * item;
@@ -90,12 +90,12 @@ public sealed class SystemStats : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Warn("Ошибка чтения нагрузки ГП: " + ex.Message);
+            Log.Warn("Failed to read GPU load: " + ex.Message);
             return null;
         }
     }
 
-    /// <summary>Пересоздать счётчики ГП (новые процессы появляются как новые экземпляры).</summary>
+    /// <summary>Recreate the GPU counters (new processes appear as new instances).</summary>
     public void Reset()
     {
         if (_query != IntPtr.Zero) PdhCloseQuery(_query);

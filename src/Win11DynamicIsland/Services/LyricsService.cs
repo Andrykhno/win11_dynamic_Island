@@ -16,7 +16,7 @@ public sealed class Lyrics
     public bool Synced { get; init; }
 }
 
-/// <summary>Тексты песен с lrclib.net, кэш на диске.</summary>
+/// <summary>Song lyrics from lrclib.net, cached on disk.</summary>
 public sealed partial class LyricsService
 {
     [GeneratedRegex(@"^\[(\d+):(\d+(?:[.,]\d+)?)\](.*)$")]
@@ -25,7 +25,7 @@ public sealed partial class LyricsService
     public async Task<Lyrics?> GetAsync(string artist, string title, string album, TimeSpan duration)
     {
         var l = await FetchAsync(artist, title, album, duration);
-        // Видео с YouTube часто называются «Исполнитель - Песня», а «исполнитель» — это канал
+        // YouTube videos are often titled "Artist - Song" while the "artist" is the channel
         if (l == null)
         {
             var dash = title.IndexOf(" - ", StringComparison.Ordinal);
@@ -37,7 +37,7 @@ public sealed partial class LyricsService
 
     private static string CleanTitle(string t)
     {
-        // «Song (Official Video)» → «Song»
+        // "Song (Official Video)" → "Song"
         var cut = t.IndexOfAny(new[] { '(', '[' });
         return (cut > 0 ? t[..cut] : t).Trim();
     }
@@ -81,8 +81,8 @@ public sealed partial class LyricsService
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound) { }
         catch (Exception ex)
         {
-            Log.Warn("Текст песни не загрузился: " + ex.Message);
-            return null; // сеть недоступна — не кэшируем «нет текста»
+            Log.Warn("Lyrics failed to load: " + ex.Message);
+            return null; // network unavailable: do not cache "no lyrics"
         }
 
         try

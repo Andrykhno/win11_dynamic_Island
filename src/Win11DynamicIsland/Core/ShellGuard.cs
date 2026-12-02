@@ -1,12 +1,12 @@
 ﻿namespace Win11DynamicIsland.Core;
 
 /// <summary>
-/// Защита от сбоев: метка сеанса на диске и возврат системного вида Windows
-/// (панель задач показана, рабочая область сброшена).
+/// Crash guard: an on-disk session marker and restoring the stock Windows shell
+/// (taskbar shown, work area reset).
 /// </summary>
 public static class ShellGuard
 {
-    /// <summary>Прошлый запуск завершился аварийно (метка сеанса не была снята).</summary>
+    /// <summary>The previous run crashed (the session marker was not removed).</summary>
     public static bool PreviousRunCrashed()
     {
         try { return File.Exists(AppPaths.SessionLock); }
@@ -20,16 +20,16 @@ public static class ShellGuard
             AppPaths.Ensure();
             File.WriteAllText(AppPaths.SessionLock, $"{Environment.ProcessId} {DateTime.Now:O}");
         }
-        catch (Exception ex) { Log.Error("Не удалось записать метку сеанса", ex); }
+        catch (Exception ex) { Log.Error("Failed to write the session marker", ex); }
     }
 
     public static void MarkClean()
     {
         try { File.Delete(AppPaths.SessionLock); }
-        catch (Exception ex) { Log.Error("Не удалось снять метку сеанса", ex); }
+        catch (Exception ex) { Log.Error("Failed to remove the session marker", ex); }
     }
 
-    /// <summary>Вернуть системную панель задач на всех мониторах. Безопасно вызывать сколько угодно раз.</summary>
+    /// <summary>Restore the system taskbar on every monitor. Safe to call any number of times.</summary>
     public static void RestoreShell()
     {
         try
@@ -44,13 +44,13 @@ public static class ShellGuard
                 if (!Native.IsWindowVisible(h)) Native.ShowWindow(h, Native.SW_SHOW);
             }
 
-            // Попросить систему пересчитать рабочую область
+            // Ask the system to recalculate the work area
             Native.SendMessageTimeout(Native.HWND_BROADCAST, Native.WM_SETTINGCHANGE,
                 new IntPtr(Native.SPI_SETWORKAREA), "", 0x0002 /* SMTO_ABORTIFHUNG */, 1000, out _);
         }
         catch (Exception ex)
         {
-            Log.Error("Ошибка при возврате системного вида", ex);
+            Log.Error("Failed to restore the Windows shell", ex);
         }
     }
 }

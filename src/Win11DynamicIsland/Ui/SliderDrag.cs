@@ -6,8 +6,8 @@ using System.Windows.Input;
 namespace Win11DynamicIsland.Ui;
 
 /// <summary>
-/// Нормальное поведение ползунка: нажал в любом месте полосы — ручка сразу там, и её можно тянуть,
-/// пока кнопка зажата, даже если курсор ушёл выше или ниже полосы.
+/// Proper slider behavior: press anywhere on the track and the thumb jumps there and can be dragged
+/// while the button is held, even if the cursor leaves the track vertically.
 /// </summary>
 public static class SliderDrag
 {
@@ -17,7 +17,7 @@ public static class SliderDrag
     public static bool GetEnabled(DependencyObject d) => (bool)d.GetValue(EnabledProperty);
     public static void SetEnabled(DependencyObject d, bool v) => d.SetValue(EnabledProperty, v);
 
-    /// <summary>Ползунок сейчас тянут мышью.</summary>
+    /// <summary>The slider is being dragged with the mouse.</summary>
     public static bool IsDragging(Slider s) => s.IsMouseCaptured;
 
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -45,7 +45,7 @@ public static class SliderDrag
         if (!s.IsEnabled) return;
         s.CaptureMouse();
         SetFromMouse(s, e);
-        e.Handled = true; // полосу и ручку обрабатываем сами, без «прыжков» по клику
+        e.Handled = true; // handle track and thumb ourselves, no click "jumps"
     }
 
     private static void Move(object sender, MouseEventArgs e)
@@ -59,7 +59,7 @@ public static class SliderDrag
         var s = (Slider)sender;
         if (!s.IsMouseCaptured) return;
         SetFromMouse(s, e);
-        // Не помечаем Handled: обработчики «отпустили» у конкретных ползунков тоже должны сработать
+        // Do not set Handled: per-slider "released" handlers must still run
         s.Dispatcher.BeginInvoke(() => s.ReleaseMouseCapture());
     }
 

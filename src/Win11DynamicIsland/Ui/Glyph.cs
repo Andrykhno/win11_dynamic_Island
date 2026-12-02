@@ -5,7 +5,7 @@ using System.Windows.Controls;
 
 namespace Win11DynamicIsland.Ui;
 
-/// <summary>Контурная иконка из сетки 24×24, линия всегда 1,5 px на экране.</summary>
+/// <summary>Outline icon on a 24x24 grid; the stroke is always 1.5 px on screen.</summary>
 public sealed class Glyph : FrameworkElement
 {
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(
@@ -47,7 +47,7 @@ public sealed class Glyph : FrameworkElement
     }
 }
 
-/// <summary>Плавная прокрутка ScrollViewer анимацией.</summary>
+/// <summary>Smooth animated ScrollViewer scrolling.</summary>
 public static class ScrollAnim
 {
     public static readonly DependencyProperty OffsetProperty = DependencyProperty.RegisterAttached(

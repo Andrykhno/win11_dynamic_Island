@@ -1,6 +1,6 @@
 ﻿namespace Win11DynamicIsland.Core;
 
-/// <summary>Простой журнал в %LOCALAPPDATA%\Win11DynamicIsland\logs. Хранится только на этом ПК.</summary>
+/// <summary>Simple log in %LOCALAPPDATA%\Win11DynamicIsland\logs. Kept on this PC only.</summary>
 public static class Log
 {
     private static readonly object Gate = new();
@@ -31,7 +31,7 @@ public static class Log
         }
         catch
         {
-            // журнал не должен ронять программу
+            // logging must never crash the app
         }
     }
 }

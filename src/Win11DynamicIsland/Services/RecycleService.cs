@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Win11DynamicIsland.Ui;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
@@ -6,13 +7,13 @@ using Win11DynamicIsland.Core;
 
 namespace Win11DynamicIsland.Services;
 
-/// <summary>Корзина вместо значка на рабочем столе: перетащить файлы на остров — они уходят в корзину (их можно восстановить).</summary>
+/// <summary>Recycle bin instead of the desktop icon: drop files on the island and they go to the bin (restorable).</summary>
 public static class RecycleService
 {
     private const string BinGuid = "{645FF040-5081-101B-9F08-00AA002F954E}";
     private const string HideKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel";
 
-    /// <summary>Отправить в корзину. Возвращает, сколько получилось.</summary>
+    /// <summary>Send to the recycle bin. Returns how many items succeeded.</summary>
     public static int Recycle(IEnumerable<string> paths)
     {
         var ok = 0;
@@ -27,7 +28,7 @@ public static class RecycleService
                 else continue;
                 ok++;
             }
-            catch (Exception ex) { Log.Warn($"В корзину не ушло: {p}: {ex.Message}"); }
+            catch (Exception ex) { Log.Warn($"Not recycled: {p}: {ex.Message}"); }
         }
         return ok;
     }
@@ -40,15 +41,15 @@ public static class RecycleService
 
     public static bool Empty()
     {
-        // без окна подтверждения: подтверждение — второе нажатие в острове
+        // no confirmation dialog: the second click on the island is the confirmation
         var r = SHEmptyRecycleBin(IntPtr.Zero, null, 0x1 | 0x2 | 0x4);
-        return r == 0 || r == unchecked((int)0x8000FFFF); // E_UNEXPECTED = корзина и так пуста
+        return r == 0 || r == unchecked((int)0x8000FFFF); // E_UNEXPECTED = the bin is already empty
     }
 
     public static void Open()
     {
         try { Process.Start(new ProcessStartInfo("explorer.exe", "shell:RecycleBinFolder") { UseShellExecute = true }); }
-        catch (Exception ex) { Log.Warn("Корзина не открылась: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("Recycle bin did not open: " + ex.Message); }
     }
 
     public static bool DesktopIconHidden
@@ -62,19 +63,19 @@ public static class RecycleService
         {
             using (var k = Registry.CurrentUser.CreateSubKey(HideKey))
                 k.SetValue(BinGuid, value ? 1 : 0, RegistryValueKind.DWord);
-            SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero); // обновить рабочий стол
+            SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero); // refresh the desktop
         }
     }
 
     public static string FormatSize(long bytes)
     {
-        var ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+        var ru = Loc.Culture;
         return bytes switch
         {
-            >= 1L << 30 => (bytes / (double)(1L << 30)).ToString("0.0", ru) + " ГБ",
-            >= 1L << 20 => (bytes / (double)(1L << 20)).ToString("0", ru) + " МБ",
-            >= 1L << 10 => (bytes / 1024.0).ToString("0", ru) + " КБ",
-            _ => bytes + " Б",
+            >= 1L << 30 => (bytes / (double)(1L << 30)).ToString("0.0", ru) + Loc.T(" ГБ"),
+            >= 1L << 20 => (bytes / (double)(1L << 20)).ToString("0", ru) + Loc.T(" МБ"),
+            >= 1L << 10 => (bytes / 1024.0).ToString("0", ru) + Loc.T(" КБ"),
+            _ => bytes + Loc.T(" Б"),
         };
     }
 

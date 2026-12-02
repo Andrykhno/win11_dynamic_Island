@@ -3,7 +3,7 @@ using Win11DynamicIsland.Core;
 
 namespace Win11DynamicIsland.Services;
 
-/// <summary>Средний «живой» цвет основного монитора: снимок 32×18, яркие насыщенные пиксели весят больше.</summary>
+/// <summary>Average "vivid" color of a monitor: a 32x18 capture where bright saturated pixels weigh more.</summary>
 public static class ScreenColor
 {
     private const int W = 32, H = 18;
@@ -39,19 +39,19 @@ public static class ScreenColor
             var max = Math.Max(pr, Math.Max(pg, pb));
             var min = Math.Min(pr, Math.Min(pg, pb));
             var sat = max <= 0 ? 0 : (max - min) / max;
-            var w = 0.05 + sat * sat * (max / 255.0) * 4; // цвет, а не серость, определяет подсветку
+            var w = 0.05 + sat * sat * (max / 255.0) * 4; // color, not grey, drives the lighting
             sr += pr * w; sg += pg * w; sb += pb * w; sw += w;
         }
         if (sw <= 0) return (0, 0, 0);
         double ar = sr / sw, ag = sg / sw, ab = sb / sw;
-        // приподнять насыщенность: подсветка не должна быть блёклой
+        // boost saturation: the lighting should not look washed out
         var l = 0.299 * ar + 0.587 * ag + 0.114 * ab;
         ar = l + (ar - l) * 1.5; ag = l + (ag - l) * 1.5; ab = l + (ab - l) * 1.5;
         static byte C(double v) => (byte)Math.Clamp(Math.Round(v), 0, 255);
         return (C(ar), C(ag), C(ab));
     }
 
-    /// <summary>Прямоугольник монитора по имени устройства (\\.\DISPLAY1); если не найден — основной.</summary>
+    /// <summary>Monitor rectangle by device name (\\.\DISPLAY1); falls back to the primary one.</summary>
     private static Native.RECT MonitorRect(string? device)
     {
         Native.RECT? found = null;

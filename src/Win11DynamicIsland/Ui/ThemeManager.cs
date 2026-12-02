@@ -21,7 +21,7 @@ public static class ThemeManager
         var res = Application.Current.Resources;
         var accent = ParseColor(s.Accent) ?? Color.FromRgb(0xE8, 0xA3, 0x3D);
         res["AccentBrush"] = Frozen(accent);
-        // Текст на акценте: тёмный на светлых акцентах, светлый на тёмных
+        // Text on accent: dark on light accents, light on dark ones
         var lum = (0.299 * accent.R + 0.587 * accent.G + 0.114 * accent.B) / 255;
         res["OnAccentBrush"] = Frozen(lum > 0.5 ? Color.FromRgb(0x11, 0x12, 0x14) : Color.FromRgb(0xEC, 0xEA, 0xE6));
 

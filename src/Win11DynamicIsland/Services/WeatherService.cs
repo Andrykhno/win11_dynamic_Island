@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using Win11DynamicIsland.Ui;
+using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows.Threading;
@@ -8,7 +9,7 @@ namespace Win11DynamicIsland.Services;
 
 public static class Net
 {
-    /// <summary>Единственный HTTP-клиент. Ходит только на open-meteo.com и lrclib.net.</summary>
+    /// <summary>The only HTTP client. Talks to open-meteo.com and lrclib.net only.</summary>
     public static readonly HttpClient Http = Create();
 
     private static HttpClient Create()
@@ -38,7 +39,7 @@ public sealed class WeatherData
     public DateTimeOffset Fetched { get; set; }
 }
 
-/// <summary>Погода Open-Meteo (без ключа). Обновление раз в 15 минут.</summary>
+/// <summary>Open-Meteo weather (no API key). Refreshes every 15 minutes.</summary>
 public sealed class WeatherService
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(15) };
@@ -99,7 +100,7 @@ public sealed class WeatherService
         }
         catch (Exception ex)
         {
-            Log.Warn("Погода не обновилась: " + ex.Message);
+            Log.Warn("Weather did not refresh: " + ex.Message);
         }
         finally
         {
@@ -129,7 +130,7 @@ public sealed class WeatherService
         {
             if (!File.Exists(AppPaths.WeatherCache)) return;
             var d = JsonSerializer.Deserialize<WeatherData>(File.ReadAllText(AppPaths.WeatherCache));
-            // Старые данные не показываем: лучше скелетон, чем неверная погода
+            // Do not show stale data: a skeleton is better than wrong weather
             if (d != null && DateTimeOffset.Now - d.Fetched < TimeSpan.FromHours(2) && d.City == SettingsStore.Current.City)
                 Current = d;
         }
@@ -148,17 +149,17 @@ public sealed class WeatherService
 
     public static string Describe(int code) => code switch
     {
-        0 => "Ясно",
-        1 => "Почти ясно",
-        2 => "Переменная облачность",
-        3 => "Пасмурно",
-        45 or 48 => "Туман",
-        51 or 53 or 55 or 56 or 57 => "Морось",
-        61 or 63 or 65 or 66 or 67 => "Дождь",
-        71 or 73 or 75 or 77 => "Снег",
-        80 or 81 or 82 => "Ливень",
-        85 or 86 => "Снегопад",
-        95 or 96 or 99 => "Гроза",
+        0 => Loc.T("Ясно"),
+        1 => Loc.T("Почти ясно"),
+        2 => Loc.T("Переменная облачность"),
+        3 => Loc.T("Пасмурно"),
+        45 or 48 => Loc.T("Туман"),
+        51 or 53 or 55 or 56 or 57 => Loc.T("Морось"),
+        61 or 63 or 65 or 66 or 67 => Loc.T("Дождь"),
+        71 or 73 or 75 or 77 => Loc.T("Снег"),
+        80 or 81 or 82 => Loc.T("Ливень"),
+        85 or 86 => Loc.T("Снегопад"),
+        95 or 96 or 99 => Loc.T("Гроза"),
         _ => "",
     };
 

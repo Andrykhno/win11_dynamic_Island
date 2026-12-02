@@ -130,8 +130,8 @@ internal static class Native
     private static extern int SetWindowCompositionAttribute(IntPtr hWnd, ref WINCOMPATTRDATA data);
 
     /// <summary>
-    /// Акриловое размытие под окном (WCA_ACCENT_POLICY). Если Windows не поддерживает — тихо ничего не делает.
-    /// tintAbgr: цвет подкраски в формате 0xAABBGGRR.
+    /// Acrylic blur behind a window (WCA_ACCENT_POLICY). Silently does nothing if unsupported.
+    /// tintAbgr: tint color as 0xAABBGGRR.
     /// </summary>
     public static bool SetAcrylic(IntPtr hWnd, bool on, uint tintAbgr = 0x01000000)
     {
@@ -193,21 +193,21 @@ internal static class Native
         SetWindowLongPtr(hWnd, GWL_EXSTYLE, new IntPtr(ex));
     }
 
-    /// <summary>Окно на переднем плане занимает весь основной монитор и это не рабочий стол.</summary>
+    /// <summary>The foreground window covers the whole primary monitor and is not the desktop.</summary>
     public static bool IsForegroundFullscreen(params IntPtr[] ignore)
     {
         var fg = GetForegroundWindow();
         if (fg == IntPtr.Zero || ignore.Contains(fg)) return false;
         var cls = ClassName(fg);
         if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return false;
-        // Развёрнутое окно с заголовком (браузер, мессенджер) — не игра
+        // A maximized window with a caption (browser, messenger) is not a game
         if (IsZoomed(fg)) return false;
         var style = (long)GetWindowLongPtr(fg, -16 /* GWL_STYLE */);
         if ((style & 0x00C00000L) == 0x00C00000L /* WS_CAPTION */) return false;
         if (!GetWindowRect(fg, out var r)) return false;
         var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
         if (!GetMonitorInfo(MonitorFromWindow(fg, 2), ref mi)) return false;
-        if ((mi.dwFlags & 1) == 0) return false; // не основной монитор
+        if ((mi.dwFlags & 1) == 0) return false; // not the primary monitor
         return r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top &&
                r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
     }

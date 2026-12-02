@@ -21,12 +21,12 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
-  <!-- Публикация: dotnet publish -c Release -r win-x64 (см. scripts/build.ps1) -->
+  <!-- Publishing: dotnet publish -c Release -r win-x64 (see scripts/build.ps1) -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
-    <!-- Фреймворк уже предкомпилирован Microsoft; компилируем только свой код -->
+    <!-- The framework is already precompiled by Microsoft; compile only our own code -->
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
     <SelfContainedComposite>false</SelfContainedComposite>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -42,7 +42,7 @@
   <ItemGroup>
     <Resource Include="Assets\win11-dynamic-island.ico" />
     <Resource Include="Assets\Fonts\Unbounded.ttf" />
-    <!-- Проекция WinRT огромная, а нужны из неё единицы типов -->
+    <!-- The WinRT projection is huge and only a few types are used -->
     <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
   </ItemGroup>
 

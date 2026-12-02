@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="clr-namespace:Win11DynamicIsland.Ui">
 
-    <!-- Палитра «тихий графит + один тёплый акцент». Акцент и капсула меняются из кода (ThemeManager). -->
+    <!-- Palette: quiet graphite + one warm accent. Accent and capsule are changed from code (ThemeManager). -->
     <SolidColorBrush x:Key="BgBrush" Color="#111214"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1B1E"/>
     <SolidColorBrush x:Key="HoverBrush" Color="#232428"/>
@@ -20,7 +20,7 @@
     <FontFamily x:Key="DisplayFont">/Win11DynamicIsland;component/Assets/Fonts/#Unbounded, Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="HeadFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
-    <!-- Подписи -->
+    <!-- Captions -->
     <Style x:Key="Caption" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
@@ -33,7 +33,7 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
-    <!-- Кнопка: подсветка только сменой тона фона -->
+    <!-- Button: hover only changes the background tone -->
     <Style x:Key="FlatButton" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -81,7 +81,7 @@
         <Setter Property="Padding" Value="0"/>
     </Style>
 
-    <!-- Переключатель: состояние словом и цветом акцента -->
+    <!-- Toggle: state shown as a word and the accent color -->
     <Style x:Key="OnOff" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
@@ -89,7 +89,7 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="Bd" Width="56" Height="24" CornerRadius="2" BorderThickness="1"
                             BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}">
-                        <TextBlock x:Name="Tx" Text="Выкл" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                        <TextBlock x:Name="Tx" Text="{DynamicResource S.Off}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -99,7 +99,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                            <Setter TargetName="Tx" Property="Text" Value="Вкл"/>
+                            <Setter TargetName="Tx" Property="Text" Value="{DynamicResource S.On}"/>
                             <Setter TargetName="Tx" Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -108,7 +108,7 @@
         </Setter>
     </Style>
 
-    <!-- Вкладка: активная — основной цвет и полоса акцента -->
+    <!-- Tab: active = primary text color and an accent bar -->
     <Style x:Key="TabButton" TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
@@ -136,7 +136,7 @@
         </Setter>
     </Style>
 
-    <!-- Тонкий ползунок -->
+    <!-- Thin slider -->
     <Style x:Key="SliderFill" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template">
@@ -194,7 +194,7 @@
         </Setter>
     </Style>
 
-    <!-- Тонкая полоса прокрутки -->
+    <!-- Thin scrollbar -->
     <Style TargetType="ScrollBar">
         <Setter Property="Width" Value="6"/>
         <Setter Property="MinWidth" Value="6"/>
@@ -219,7 +219,7 @@
         </Setter>
     </Style>
 
-    <!-- Поле ввода -->
+    <!-- Text field -->
     <Style x:Key="Field" TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -248,7 +248,7 @@
         </Setter>
     </Style>
 
-    <!-- Скелетон: серый прямоугольник с мягкой пульсацией (20 кадров/с) -->
+    <!-- Skeleton: grey rectangle with a soft pulse (20 fps) -->
     <Style x:Key="Skeleton" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource LineBrush}"/>
         <Setter Property="CornerRadius" Value="2"/>
@@ -269,7 +269,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Меню трея -->
+    <!-- Tray menu -->
     <Style x:Key="DarkMenuItem" TargetType="MenuItem">
         <Setter Property="Template">
             <Setter.Value>

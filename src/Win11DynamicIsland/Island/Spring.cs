@@ -1,7 +1,7 @@
 ﻿namespace Win11DynamicIsland.Island;
 
 /// <summary>
-/// Пружина для превращений острова: ~0,4 с до покоя, лёгкий перелёт (ζ ≈ 0,7).
+/// Spring for island morphing: ~0.4 s to rest, slight overshoot (ζ ≈ 0.7).
 /// </summary>
 internal sealed class Spring
 {
@@ -21,7 +21,7 @@ internal sealed class Spring
 
     public bool AtRest => Math.Abs(Value - Target) < _eps && Math.Abs(Velocity) < _eps * 4;
 
-    /// <summary>Шаг интегрирования. Возвращает true, если пружина ещё движется.</summary>
+    /// <summary>Integration step. Returns true while the spring is still moving.</summary>
     public bool Step(double dt)
     {
         if (AtRest)
@@ -42,7 +42,7 @@ internal sealed class Spring
         Velocity = 0;
     }
 
-    /// <summary>Сменить цель; true, если она заметно изменилась.</summary>
+    /// <summary>Change the target; returns true if it changed noticeably.</summary>
     public bool Aim(double target)
     {
         if (Math.Abs(Target - target) < _eps / 2) return false;

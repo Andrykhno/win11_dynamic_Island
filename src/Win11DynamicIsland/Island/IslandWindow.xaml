@@ -22,16 +22,16 @@
             </Border.RenderTransform>
 
             <Grid>
-            <!-- Матовое стекло: размытый снимок экрана под островом -->
+            <!-- Frosted glass: blurred capture of the screen beneath the island -->
             <Canvas x:Name="FrostHost" IsHitTestVisible="False">
                 <Image x:Name="FrostImage" Stretch="Fill" RenderOptions.BitmapScalingMode="Linear"/>
             </Canvas>
-            <!-- Подкраска графитом -->
+            <!-- Graphite tint -->
             <Border x:Name="Tint" Background="{DynamicResource CapsuleBrush}"/>
             <Canvas x:Name="Inner">
 
 
-                <!-- ПОКОЙ: значок, время, погода -->
+                <!-- IDLE: icon, time, weather -->
                 <Grid x:Name="IdleView" Width="210" Height="36">
                     <Grid Margin="14,0">
                         <ui:Glyph Data="{StaticResource I.Island}" Width="16" Height="16" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -46,7 +46,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- МУЗЫКА: обложка, бегущая строка, эквалайзер -->
+                <!-- MUSIC: cover, marquee, equalizer -->
                 <Grid x:Name="MusicView" Width="300" Height="36" Opacity="0" Visibility="Collapsed">
                     <Grid Margin="7,0,14,0">
                         <Grid.ColumnDefinitions>
@@ -83,7 +83,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- ИГРА: почти прозрачная, время + музыка; периодически нагрузка -->
+                <!-- GAME: compact, time + music; load from time to time -->
                 <Grid x:Name="GameView" Width="260" Height="28" Opacity="0" Visibility="Collapsed">
                     <StackPanel x:Name="GameIdlePanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid x:Name="GameCoverBox" Width="18" Height="18" Margin="0,0,8,0">
@@ -103,7 +103,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- КОРЗИНА: перетащили файлы на остров -->
+                <!-- RECYCLE BIN: files dropped on the island -->
                 <Grid x:Name="DropView" Width="300" Height="44" Opacity="0" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <ui:Glyph Data="{StaticResource I.Trash}" Width="18" Height="18" Stroke="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
@@ -111,7 +111,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- РАСКРЫТ -->
+                <!-- EXPANDED -->
                 <Grid x:Name="ExpandedView" Width="720" Height="380" Opacity="0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="46"/>
@@ -163,7 +163,7 @@
 
                     <Grid Grid.Row="2" Margin="16,14,16,16">
 
-                        <!-- ГЛАВНАЯ: погода · переключатели · сейчас играет -->
+                        <!-- HOME: weather · toggles · now playing -->
                         <Grid x:Name="HomeTab">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -178,7 +178,7 @@
                                     <ColumnDefinition/>
                                 </Grid.ColumnDefinitions>
 
-                                <!-- Погода, компактно -->
+                                <!-- Weather, compact -->
                                 <Grid Margin="0,0,16,0">
                                     <StackPanel x:Name="WeatherPanel">
                                         <TextBlock x:Name="WCity" Style="{StaticResource Caption}"/>
@@ -203,14 +203,14 @@
 
                                 <Border Grid.Column="1" Background="{DynamicResource LineBrush}"/>
 
-                                <!-- Переключатели: нажатие = вкл/выкл, правый клик = параметры Windows -->
+                                <!-- Toggles: click = on/off, right click = Windows settings -->
                                 <Grid Grid.Column="2" Margin="8,0">
                                     <StackPanel x:Name="ControlsList"/>
                                 </Grid>
 
                                 <Border Grid.Column="3" Background="{DynamicResource LineBrush}"/>
 
-                                <!-- Сейчас играет + громкость -->
+                                <!-- Now playing + volume -->
                                 <Grid Grid.Column="4" Margin="16,0,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition/>
@@ -228,14 +228,20 @@
                                         <TextBlock x:Name="HomeArtist" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
                                                    HorizontalAlignment="Center" MaxWidth="250" Margin="0,2,0,0"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                            <Button x:Name="HomeShuffle" Style="{StaticResource IconButton}" Width="36" Height="40" Margin="0,0,6,0" Click="Shuffle_Click" ToolTip="Перемешать">
+                                                <ui:Glyph x:Name="HomeShuffleIcon" Data="{StaticResource I.Shuffle}" Width="17" Height="17"/>
+                                            </Button>
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Prev_Click" ToolTip="Назад">
                                                 <ui:Glyph Data="{StaticResource I.Prev}" Width="20" Height="20"/>
                                             </Button>
-                                            <Button Style="{StaticResource SurfaceButton}" Width="56" Height="44" Margin="14,0" Padding="0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
+                                            <Button Style="{StaticResource SurfaceButton}" Width="56" Height="44" Margin="10,0" Padding="0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
                                                 <ui:Glyph x:Name="HomePlayIcon" Data="{StaticResource I.Play}" Width="24" Height="24"/>
                                             </Button>
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Next_Click" ToolTip="Вперёд">
                                                 <ui:Glyph Data="{StaticResource I.Next}" Width="20" Height="20"/>
+                                            </Button>
+                                            <Button x:Name="HomeRepeat" Style="{StaticResource IconButton}" Width="36" Height="40" Margin="6,0,0,0" Click="Repeat_Click" ToolTip="Повтор">
+                                                <ui:Glyph x:Name="HomeRepeatIcon" Data="{StaticResource I.Repeat}" Width="17" Height="17"/>
                                             </Button>
                                         </StackPanel>
                                     </StackPanel>
@@ -257,7 +263,7 @@
                                 </Grid>
                             </Grid>
                         </Grid>
-                        <!-- МУЗЫКА -->
+                        <!-- MUSIC -->
                         <Grid x:Name="MusicTab" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition x:Name="PlayerCol" Width="300"/>
@@ -290,6 +296,9 @@
                                         <TextBlock x:Name="MusDur" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                                        <Button x:Name="MusShuffle" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="0,0,6,0" Click="Shuffle_Click" ToolTip="Перемешать">
+                                            <ui:Glyph x:Name="MusShuffleIcon" Data="{StaticResource I.Shuffle}" Width="17" Height="17"/>
+                                        </Button>
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Prev_Click" ToolTip="Назад">
                                             <ui:Glyph Data="{StaticResource I.Prev}" Width="18" Height="18"/>
                                         </Button>
@@ -298,6 +307,9 @@
                                         </Button>
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Next_Click" ToolTip="Вперёд">
                                             <ui:Glyph Data="{StaticResource I.Next}" Width="18" Height="18"/>
+                                        </Button>
+                                        <Button x:Name="MusRepeat" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="6,0,0,0" Click="Repeat_Click" ToolTip="Повтор">
+                                            <ui:Glyph x:Name="MusRepeatIcon" Data="{StaticResource I.Repeat}" Width="17" Height="17"/>
                                         </Button>
                                     </StackPanel>
                                     <Grid Margin="0,12,0,0">
@@ -346,7 +358,7 @@
                             </Grid>
                         </Grid>
 
-                        <!-- СИСТЕМА: нагрузка и температуры вместо оверлея Adrenalin -->
+                        <!-- SYSTEM: load and temperatures instead of the Adrenalin overlay -->
                         <Grid x:Name="SystemTab" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
@@ -392,7 +404,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- СВЕТ: подсветка ПК и яркость мониторов -->
+                        <!-- LIGHT: PC lighting and monitor brightness -->
                         <Grid x:Name="LightTab" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
@@ -479,7 +491,7 @@
                             </Grid>
                         </Grid>
 
-                        <!-- НАСТРОЙКИ -->
+                        <!-- SETTINGS -->
                         <Grid x:Name="SettingsTab" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition/>
@@ -500,6 +512,13 @@
                                     <Grid Margin="0,4,0,0">
                                         <TextBlock Text="Тексты песен" VerticalAlignment="Center"/>
                                         <ToggleButton x:Name="SetLyrics" HorizontalAlignment="Right" Style="{StaticResource OnOff}" Click="SetLyrics_Click"/>
+                                    </Grid>
+                                    <Grid Margin="0,4,0,0">
+                                        <TextBlock Text="Язык" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <RadioButton x:Name="LangRu" Style="{StaticResource TabButton}" GroupName="lang" Tag="ru" Content="Русский" Checked="Lang_Checked"/>
+                                            <RadioButton x:Name="LangEn" Style="{StaticResource TabButton}" GroupName="lang" Tag="en" Content="English" Checked="Lang_Checked"/>
+                                        </StackPanel>
                                     </Grid>
                                     <Grid Margin="0,4,0,0">
                                         <TextBlock Text="Корзина на рабочем столе" VerticalAlignment="Center"/>
@@ -556,7 +575,7 @@
                     </Grid>
                 </Grid>
             </Canvas>
-            <!-- Кромка 1 px: капсула чётко отделена от любого фона -->
+            <!-- 1 px edge: the capsule stands out from any background -->
             <Border x:Name="Edge" IsHitTestVisible="False" BorderThickness="1" BorderBrush="#24FFFFFF"/>
             </Grid>
         </Border>

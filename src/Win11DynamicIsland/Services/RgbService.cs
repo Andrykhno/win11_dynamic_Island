@@ -7,12 +7,12 @@ namespace Win11DynamicIsland.Services;
 public sealed record RgbDevice(int Index, string Name, string Type, int LedCount);
 
 /// <summary>
-/// Подсветка ПК через OpenRGB (SDK-сервер на 127.0.0.1:6742). Драйверы подсветки не пишем:
-/// OpenRGB сам работает с MSI Mystic Light, памятью, видеокартой и лентами.
+/// PC lighting through OpenRGB (SDK server on 127.0.0.1:6742). We do not write lighting drivers:
+/// OpenRGB itself handles MSI Mystic Light, RAM, GPUs and LED strips.
 /// </summary>
 public sealed class RgbService : IDisposable
 {
-    /// <summary>Сколько светодиодов задать пустой адресной зоне (JRAINBOW): лишние просто не горят.</summary>
+    /// <summary>How many LEDs to assign to an empty addressable zone (JRAINBOW); extra ones simply stay dark.</summary>
     private const int DefaultArgbLeds = 60;
 
     private OpenRgbClient? _client;
@@ -34,7 +34,7 @@ public sealed class RgbService : IDisposable
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    /// <summary>Подключиться (если OpenRGB запущен) и прочитать устройства.</summary>
+    /// <summary>Connect (if OpenRGB is running) and read the devices.</summary>
     public async Task<bool> ConnectAsync()
     {
         await _lock.WaitAsync();
@@ -55,7 +55,7 @@ public sealed class RgbService : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    Log.Info("OpenRGB недоступен: " + ex.Message);
+                    Log.Info("OpenRGB unavailable: " + ex.Message);
                     _client?.Dispose();
                     _client = null;
                     _raw = Array.Empty<Device>();
@@ -76,7 +76,7 @@ public sealed class RgbService : IDisposable
             foreach (var d in _raw)
                 foreach (var z in d.Zones)
                 {
-                    // Адресный разъём (JRAINBOW) приходит пустым: OpenRGB не знает, сколько там светодиодов
+                    // Addressable headers (JRAINBOW) arrive empty: OpenRGB does not know how many LEDs are attached
                     if (z.Type == ZoneType.Linear && z.LedCount == 0 && z.LedsMax > 0)
                     {
                         var size = (int)Math.Clamp(DefaultArgbLeds, z.LedsMin, z.LedsMax);
@@ -84,7 +84,7 @@ public sealed class RgbService : IDisposable
                         {
                             _client.ResizeZone(d.Index, z.Index, size);
                             resized = true;
-                            Log.Info($"OpenRGB: зона «{z.Name}» на «{d.Name}» → {size} LED");
+                            Log.Info($"OpenRGB: zone \"{z.Name}\" on \"{d.Name}\" -> {size} LEDs");
                         }
                         catch (Exception ex) { Log.Warn("ResizeZone: " + ex.Message); }
                     }
@@ -94,7 +94,7 @@ public sealed class RgbService : IDisposable
         Devices = _raw.Select(d => new RgbDevice(d.Index, d.Name, d.Type.ToString(), d.Leds.Length)).ToList();
     }
 
-    /// <summary>Один цвет на устройства. Сначала режим «Static» (на платах MSI работает надёжно), иначе «Direct».</summary>
+    /// <summary>One color for the devices. Prefer the "Static" mode (reliable on MSI boards), otherwise "Direct".</summary>
     public async Task SetColorAsync(IEnumerable<int> devices, byte r, byte g, byte b)
     {
         var ids = devices.ToArray();
@@ -127,7 +127,7 @@ public sealed class RgbService : IDisposable
                             }
                             continue;
                         }
-                        // Запасной путь: прямое управление светодиодами
+                        // Fallback: direct per-LED control
                         _client.SetCustomMode(i);
                         if (dev.Leds.Length > 0) _client.UpdateLeds(i, Enumerable.Repeat(c, dev.Leds.Length).ToArray());
                     }
@@ -138,7 +138,7 @@ public sealed class RgbService : IDisposable
         finally { _lock.Release(); }
     }
 
-    /// <summary>Выключить подсветку (режим «Off», если устройство его знает, иначе чёрный цвет).</summary>
+    /// <summary>Turn lighting off ("Off" mode if the device has it, otherwise black).</summary>
     public Task TurnOffAsync(IEnumerable<int> devices) => SetColorAsync(devices, 0, 0, 0);
 
     private static Mode? FindMode(Device d, string name) =>
@@ -152,7 +152,7 @@ public sealed class RgbService : IDisposable
         return true;
     }
 
-    // ── Режим «Экран»: подсветка повторяет цвет экрана ──
+    // ── Screen mode: lighting follows the screen color ──
     private CancellationTokenSource? _sync;
 
     public bool ScreenSyncRunning => _sync != null;
@@ -169,7 +169,7 @@ public sealed class RgbService : IDisposable
                 await _lock.WaitAsync(cts.Token);
                 try
                 {
-                    // Прямое управление светодиодами: быстро, без записи режима в память платы на каждом кадре
+                    // Direct per-LED control: fast, and the mode is not written to the board memory on every frame
                     foreach (var i in devices) _client?.SetCustomMode(i);
                 }
                 finally { _lock.Release(); }
@@ -180,7 +180,7 @@ public sealed class RgbService : IDisposable
                 {
                     if (_client?.Connected != true) continue;
                     var (r, g, b) = ScreenColor.Sample(monitor());
-                    // плавно, без мигания
+                    // smooth, no flicker
                     cr += (r - cr) * 0.35; cg += (g - cg) * 0.35; cb += (b - cb) * 0.35;
                     var c = new Color((byte)(cr * brightness), (byte)(cg * brightness), (byte)(cb * brightness));
                     await _lock.WaitAsync(cts.Token);
@@ -193,12 +193,12 @@ public sealed class RgbService : IDisposable
                             _client.UpdateLeds(i, Enumerable.Repeat(c, dev.Leds.Length).ToArray());
                         }
                     }
-                    catch (Exception ex) { Log.Warn("Экран → подсветка: " + ex.Message); }
+                    catch (Exception ex) { Log.Warn("Screen -> lighting: " + ex.Message); }
                     finally { _lock.Release(); }
                 }
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { Log.Warn("Режим «Экран» остановлен: " + ex.Message); }
+            catch (Exception ex) { Log.Warn("Screen mode stopped: " + ex.Message); }
         });
     }
 
@@ -219,7 +219,7 @@ public sealed class RgbService : IDisposable
         }
         catch (Exception ex)
         {
-            Log.Warn("OpenRGB не запустился: " + ex.Message);
+            Log.Warn("OpenRGB failed to start: " + ex.Message);
             return false;
         }
     }

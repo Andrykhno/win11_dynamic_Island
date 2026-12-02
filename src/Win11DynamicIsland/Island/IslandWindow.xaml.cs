@@ -19,11 +19,11 @@ public partial class IslandWindow : Window
 {
     private enum Mode { Idle, Music, Expanded, Game, GameStats, Drop }
 
-    // Размер окна: компактное для свёрнутого острова, большое только пока он раскрыт
-    // Ширина окна постоянная: при смене ширины прозрачное окно на пару кадров рисует остров со сдвигом
+    // Window size: compact for the collapsed island, large only while expanded
+    // Window width is constant: a layered window draws the island shifted for a couple of frames when its width changes
     private const double CompactW = 780, CompactH = 120, LargeW = 780, LargeH = 420, TopGap = 8;
     private const double MarqueeWidth = 215;
-    private static readonly CultureInfo Ru = new("ru-RU");
+    private static CultureInfo Ru => Loc.Culture;
 
     private readonly Spring _w = new(210), _h = new(36), _dx = new(0), _dy = new(0);
     private readonly Spring _sx = new(1, 0.0005), _sy = new(1, 0.0005);
@@ -47,12 +47,12 @@ public partial class IslandWindow : Window
     private FrameworkElement _currentView;
     private string _marqueeText = "";
 
-    // Игровой режим
+    // Game mode
     private bool _game, _gameHover, _statsPrimed;
     private const int GameStatsEveryMin = 10;
-    private const double GameOpacity = 1.0; // в игре остров больше не тает: вид всегда один
+    private const double GameOpacity = 1.0; // the island no longer fades in games: one look everywhere
 
-    // Музыкальная капсула: время, а название — 10 с при смене или запуске трека
+    // Music capsule: shows the time; the title slides in briefly when a track changes or starts
     private bool _musicTitle, _wasPlaying;
     private DateTime _titleUntil;
     private string? _lastTrackKey;
@@ -66,18 +66,19 @@ public partial class IslandWindow : Window
     private int _lyricIndex = -1;
     private readonly List<TextBlock> _lyricBlocks = new();
 
-    /// <summary>Режим проверки: окно за экраном, без анимаций и без захвата фокуса.</summary>
+    /// <summary>Check mode: off-screen window, no animations, never takes focus.</summary>
     private readonly bool _snapshot;
 
     private bool Instant => _snapshot || ThemeManager.ReduceMotion;
 
-    /// <summary>Картинка-фон для --snapshot (по умолчанию обои).</summary>
+    /// <summary>Background image for --snapshot (wallpaper by default).</summary>
     public static string? SnapshotBackground { get; set; }
 
     public IslandWindow(bool snapshot = false)
     {
         _snapshot = snapshot;
         InitializeComponent();
+        Loc.Apply(this);
         _currentView = IdleView;
         Capsule.Clip = _clip;
 
@@ -133,17 +134,17 @@ public partial class IslandWindow : Window
         if (_expanded && _tab == "home") RefreshControls();
     }
 
-    // ───────────────────────── Окно и позиция ─────────────────────────
+    // ───────────────────────── Window and position ─
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _hwnd = new WindowInteropHelper(this).Handle;
-        // Не видно в Alt+Tab и на панели задач, клик не забирает фокус
+        // Hidden from Alt+Tab and the taskbar; clicks do not steal focus
         Native.AddExStyle(_hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE);
         if (_snapshot) return;
-        // Остров не попадает на снимки экрана — так он может снимать то, что под ним, без самого себя
+        // Island
         _frostOk = Frost.ExcludeFromCapture(_hwnd);
-        if (!_frostOk) Log.Warn("Исключение из захвата экрана недоступно: матовое стекло выключено");
+        if (!_frostOk) Log.Warn("Capture exclusion unavailable: frosted glass disabled");
         _frostTimer.Tick += (_, _) => CaptureFrost();
         _frostTimer.Start();
         ApplyCapsuleBackground();
@@ -151,7 +152,7 @@ public partial class IslandWindow : Window
 
     public void Reposition() => SetWindowSize(_expanded ? LargeW : CompactW, _expanded ? LargeH : CompactH);
 
-    /// <summary>Поставить окно по центру верхнего края основного монитора одним вызовом.</summary>
+    /// <summary>Place the window at the top center of the primary monitor in a single call.</summary>
     private void SetWindowSize(double w, double h)
     {
         if (_hwnd == IntPtr.Zero) return;
@@ -185,7 +186,7 @@ public partial class IslandWindow : Window
     {
         if (_expanded || _snapshot) return;
         var full = Native.IsForegroundFullscreen(_hwnd);
-        const bool hide = false; // в играх всегда игровой режим
+        const bool hide = false; // games always use game mode
         SetGame(full && !hide);
         var fs = full && hide;
         if (fs && !_hiddenForFullscreen)
@@ -209,7 +210,7 @@ public partial class IslandWindow : Window
         }
     }
 
-    // ───────────────────────── Анимация ─────────────────────────
+    // ───────────────────────── Animation ─
 
     private IEnumerable<Spring> Springs { get { yield return _w; yield return _h; yield return _dx; yield return _dy; yield return _sx; yield return _sy; } }
 
@@ -281,7 +282,7 @@ public partial class IslandWindow : Window
 
     private void OnSettled()
     {
-        // Окно уменьшаем только когда остров уже свернулся
+        // Shrink the window only once the island has collapsed
         if (!_expanded && _winH > CompactH) SetWindowSize(CompactW, CompactH);
     }
 
@@ -320,7 +321,7 @@ public partial class IslandWindow : Window
         UpdateBackdrop();
     }
 
-    /// <summary>Кроссфейд содержимого капсулы.</summary>
+    /// <summary>Crossfade the capsule content.</summary>
     private void ShowView(FrameworkElement target)
     {
         if (_currentView == target) return;
@@ -353,7 +354,7 @@ public partial class IslandWindow : Window
         }
     }
 
-    /// <summary>«Живой» остров: тянется к курсору, при наведении слегка растёт.</summary>
+    /// <summary>"Alive" island: leans toward the cursor and grows slightly on hover.</summary>
     private void Proximity()
     {
         if (_expanded || !IsVisible || (Instant && !_game)) return;
@@ -372,7 +373,7 @@ public partial class IslandWindow : Window
 
         if (_game)
         {
-            // В игре никаких движений: только наведение делает капсулу видимой и показывает нагрузку
+            // No motion in games: hover only reveals the load stats
             _proximity.Interval = TimeSpan.FromMilliseconds(100);
             if (hover != _gameHover)
             {
@@ -395,7 +396,7 @@ public partial class IslandWindow : Window
         if (changed) Kick();
     }
 
-    // ───────────────────────── Раскрытие ─────────────────────────
+    // ───────────────────────── Expand ─
 
     public void Expand(string? tab = null)
     {
@@ -425,7 +426,7 @@ public partial class IslandWindow : Window
         Focus();
     }
 
-    /// <summary>Нарисовать все состояния острова в PNG (для проверки без показа на экране).</summary>
+    /// <summary>Render every island state to PNG (for checks without showing anything on screen).</summary>
     public async Task RenderSnapshotsAsync(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -440,7 +441,7 @@ public partial class IslandWindow : Window
             Save(Path.Combine(dir, name + ".png"));
         }
         Collapse();
-        _mode = Mode.Expanded; // принудительно показать музыкальную капсулу
+        _mode = Mode.Expanded; // force the music capsule
         ChangeMode(Mode.Music);
         await Task.Delay(300);
         Save(Path.Combine(dir, "7-music-capsule.png"));
@@ -561,7 +562,7 @@ public partial class IslandWindow : Window
         ShowTab(_tab);
     }
 
-    // ───────────────────────── Вкладки ─────────────────────────
+    // ───────────────────────── Tabs ─
 
     private void SelectTab(string tab)
     {
@@ -579,7 +580,7 @@ public partial class IslandWindow : Window
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
-        if (HomeTab == null) return; // ещё идёт InitializeComponent
+        if (HomeTab == null) return; // InitializeComponent is still running
         ShowTab((string)((RadioButton)sender).Tag);
     }
 
@@ -602,7 +603,7 @@ public partial class IslandWindow : Window
         }
     }
 
-    // ───────────────────────── Часы и приветствие ─────────────────────────
+    // ───────────────────────── Clock and date ─
 
     private void UpdateClock()
     {
@@ -624,15 +625,15 @@ public partial class IslandWindow : Window
         var h = now.Hour;
         var g = h switch
         {
-            >= 5 and < 12 => "Доброе утро",
-            >= 12 and < 17 => "Добрый день",
-            >= 17 and < 23 => "Добрый вечер",
-            _ => "Доброй ночи",
+            >= 5 and < 12 => Loc.T("Доброе утро"),
+            >= 12 and < 17 => Loc.T("Добрый день"),
+            >= 17 and < 23 => Loc.T("Добрый вечер"),
+            _ => Loc.T("Доброй ночи"),
         };
         _ = g;
     }
 
-    // ───────────────────────── Погода ─────────────────────────
+    // ───────────────────────── Weather ─
 
     private Geometry Geo(string key) => (Geometry)FindResource(key);
 
@@ -662,7 +663,7 @@ public partial class IslandWindow : Window
         WIcon.Data = icon;
         WTemp.Text = WeatherService.FormatTemp(d.Temp);
         WDesc.Text = WeatherService.Describe(d.Code);
-        WMore.Text = $"Ощущается {WeatherService.FormatTemp(d.Feels)} · {Math.Round(d.Wind)} м/с";
+        WMore.Text = Loc.F("Ощущается {0} · {1} м/с", WeatherService.FormatTemp(d.Feels), Math.Round(d.Wind));
 
         WHours.Children.Clear();
         foreach (var hr in d.Hours.Take(3))
@@ -680,7 +681,7 @@ public partial class IslandWindow : Window
         }
     }
 
-    // ───────────────────────── Музыка ─────────────────────────
+    // ───────────────────────── Music ─
 
     private void UpdateMedia()
     {
@@ -695,7 +696,7 @@ public partial class IslandWindow : Window
             MarqueeA.Text = MarqueeB.Text = text;
             if (_currentView == MusicView && _musicTitle) StartMarquee();
         }
-        // Название выезжает на 3 с только при смене трека или когда песня начала играть
+        // The title slides in for 3 s only when the track changes or starts playing
         var started = m.IsPlaying && !_wasPlaying;
         _wasPlaying = m.IsPlaying;
         if (m.HasTrack && (m.TrackKey != _lastTrackKey || started))
@@ -705,10 +706,11 @@ public partial class IslandWindow : Window
             SetMusicTitle(true);
         }
 
+        UpdateShuffleRepeat();
         var play = Geo(m.IsPlaying ? "I.Pause" : "I.Play");
         HomePlayIcon.Data = play;
         MusPlayIcon.Data = play;
-        // В игровой капсуле значок показывает состояние: играет или на паузе
+        // In the game capsule the icon shows the state: playing or paused
         GamePlay.Data = Geo(m.IsPlaying ? "I.Play" : "I.Pause");
         GameCoverBrush.ImageSource = m.Cover;
         GameCoverBox.Visibility = m.HasTrack ? Visibility.Visible : Visibility.Collapsed;
@@ -781,6 +783,32 @@ public partial class IslandWindow : Window
     }
 
     private async void PlayPause_Click(object sender, RoutedEventArgs e) => await App.Media.PlayPauseAsync();
+    private async void Shuffle_Click(object sender, RoutedEventArgs e) => await App.Media.ToggleShuffleAsync();
+    private async void Repeat_Click(object sender, RoutedEventArgs e) => await App.Media.CycleRepeatAsync();
+
+    /// <summary>Shuffle and repeat buttons: accent when active, hidden if the player does not support them.</summary>
+    private void UpdateShuffleRepeat()
+    {
+        var m = App.Media;
+        foreach (var (btn, icon) in new[] { (HomeShuffle, HomeShuffleIcon), (MusShuffle, MusShuffleIcon) })
+        {
+            btn.Visibility = m.CanShuffle ? Visibility.Visible : Visibility.Hidden;
+            icon.SetResourceReference(Glyph.StrokeProperty, m.Shuffle ? "AccentBrush" : "MutedBrush");
+        }
+        var mode = m.Repeat;
+        foreach (var (btn, icon) in new[] { (HomeRepeat, HomeRepeatIcon), (MusRepeat, MusRepeatIcon) })
+        {
+            btn.Visibility = m.CanRepeat ? Visibility.Visible : Visibility.Hidden;
+            icon.Data = Geo(mode == Windows.Media.MediaPlaybackAutoRepeatMode.Track ? "I.RepeatOne" : "I.Repeat");
+            icon.SetResourceReference(Glyph.StrokeProperty, mode == Windows.Media.MediaPlaybackAutoRepeatMode.None ? "MutedBrush" : "AccentBrush");
+            btn.ToolTip = mode switch
+            {
+                Windows.Media.MediaPlaybackAutoRepeatMode.List => Loc.T("Повтор: плейлист"),
+                Windows.Media.MediaPlaybackAutoRepeatMode.Track => Loc.T("Повтор: песня"),
+                _ => Loc.T("Повтор: выкл"),
+            };
+        }
+    }
     private async void Next_Click(object sender, RoutedEventArgs e) => await App.Media.NextAsync();
     private async void Prev_Click(object sender, RoutedEventArgs e) => await App.Media.PrevAsync();
 
@@ -821,7 +849,7 @@ public partial class IslandWindow : Window
     private static string Fmt(TimeSpan t) =>
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
 
-    // ───────────────────────── Громкость ─────────────────────────
+    // ───────────────────────── Volume ─
 
     private void SyncVolume(bool force)
     {
@@ -847,9 +875,9 @@ public partial class IslandWindow : Window
         HomeVolText.Text = MusVolText.Text = $"{v:0}%";
     }
 
-    // ───────────────────────── Тексты песен ─────────────────────────
+    // ───────────────────────── Lyrics ─
 
-    /// <summary>Нет текста — плеер занимает всю вкладку.</summary>
+    /// <summary>No lyrics: the player takes the whole tab.</summary>
     private void SetLyricsColumn(bool show)
     {
         LyricsCol.Width = show ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
@@ -873,7 +901,7 @@ public partial class IslandWindow : Window
         if (!SettingsStore.Current.LyricsEnabled)
         {
             _lyricsKey = null;
-            ShowLyricsMessage("Тексты песен выключены в настройках.");
+            ShowLyricsMessage(Loc.T("Тексты песен выключены в настройках."));
             return;
         }
         if (!m.HasTrack)
@@ -894,7 +922,7 @@ public partial class IslandWindow : Window
         LyricsSkel.Visibility = Visibility.Visible;
         SetLyricsColumn(true);
 
-        // Сразу после смены трека длительность бывает ещё не известна
+        // Right after a track change the duration may not be known yet
         if (m.Duration <= TimeSpan.Zero) await Task.Delay(600);
         if (key != _lyricsKey) return;
 
@@ -902,7 +930,7 @@ public partial class IslandWindow : Window
         if (key != _lyricsKey) return;
         if (l == null || l.Lines.Count == 0)
         {
-            ShowLyricsMessage("Текст не найден.");
+            ShowLyricsMessage(Loc.T("Текст не найден."));
             return;
         }
 
@@ -981,22 +1009,22 @@ public partial class IslandWindow : Window
 
     private void UpdateLyricsHint()
     {
-        var synced = _lyrics?.Synced == true && LyricsScroll.Visibility == Visibility.Visible;
+        var synced = _lyrics?.Synced == true && LyricsScroll.Visibility == Visibility.Visible && !App.Media.CanSeek;
         LyricsHeader.Visibility = synced ? Visibility.Visible : Visibility.Collapsed;
         if (!synced) return;
         if (App.Media.CanSeek)
         {
             LyricsSeekIcon.Data = Geo("I.Seek");
-            LyricsHint.Text = "Нажмите строку, чтобы перейти к ней";
+            LyricsHint.Text = Loc.T("Нажмите строку, чтобы перейти к ней");
         }
         else
         {
             LyricsSeekIcon.Data = Geo("I.NoSeek");
-            LyricsHint.Text = "Этот плеер не даёт перематывать";
+            LyricsHint.Text = Loc.T("Этот плеер не даёт перематывать");
         }
     }
 
-    // ───────────────────────── Матовое стекло ─────────────────────────
+    // ───────────────────────── Frosted glass ─
 
     private readonly Frost _frost = new();
     private readonly DispatcherTimer _frostTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -1010,15 +1038,15 @@ public partial class IslandWindow : Window
         return b;
     }
 
-    /// <summary>Подкраска стекла: всегда 45 %.</summary>
+    /// <summary>Glass tint: always 45%.</summary>
     private const double GlassTint = 0.45;
-    /// <summary>Раскрытый остров на 10 % темнее.</summary>
+    /// <summary>The expanded island is 10% darker.</summary>
     private const double GlassTintExpanded = 0.55;
 
-    // Стекло и затемнение всегда одинаковые — и на рабочем столе, и в игре
+    // Glass and tint are the same everywhere: on the desktop and in games
     private bool FrostWanted => _frostOk && !_hiddenForFullscreen;
 
-    /// <summary>Поставить размытый снимок под капсулой (дёшево, вызывается каждый кадр анимации).</summary>
+    /// <summary>Place the blurred capture under the capsule (cheap, runs every animation frame).</summary>
     private void UpdateBackdrop()
     {
         var show = FrostWanted || _snapshot;
@@ -1030,7 +1058,7 @@ public partial class IslandWindow : Window
         Canvas.SetTop(FrostImage, -TopGap);
     }
 
-    /// <summary>Снять экран под окном и размыть. Перерисовка только если картинка изменилась.</summary>
+    /// <summary>Capture the screen under the window and blur it. Redraws only if the image changed.</summary>
     private void CaptureFrost()
     {
         if (_snapshot)
@@ -1048,16 +1076,16 @@ public partial class IslandWindow : Window
             FrostImage.Source = _frost.Bitmap;
     }
 
-    /// <summary>Подкраска поверх размытия: свёрнутый и раскрытый остров — своя прозрачность, в игре — плотный фон.</summary>
+    /// <summary>Tint over the blur: collapsed and expanded islands each have their own opacity.</summary>
     private void ApplyCapsuleBackground()
     {
         double a;
         if (false) a = 0.96;
-        else if (!_frostOk && !_snapshot) a = 0.96; // нет размытия — без него прозрачный фон не читается
+        else if (!_frostOk && !_snapshot) a = 0.96; // no blur: a transparent background would be unreadable
         else a = _expanded ? GlassTintExpanded : GlassTint;
         Tint.Background = Frozen(Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0.1, 1) * 255), 0x11, 0x12, 0x14));
     }
-    // ───────────────────────── Стиль ─────────────────────────
+    // ───────────────────────── Style ─
 
     private void BuildAccentRow()
     {
@@ -1066,7 +1094,7 @@ public partial class IslandWindow : Window
         {
             var color = ThemeManager.ParseColor(hex)!.Value;
             var sw = new Border { Width = 56, Height = 28, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(color) };
-            var label = new TextBlock { Text = name, Margin = new Thickness(0, 6, 0, 0), FontSize = 11.5 };
+            var label = new TextBlock { Text = Loc.T(name), Margin = new Thickness(0, 6, 0, 0), FontSize = 11.5 };
             var state = new TextBlock { FontSize = 11.5, Tag = hex };
             state.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             var sp = new StackPanel();
@@ -1086,7 +1114,7 @@ public partial class IslandWindow : Window
         foreach (Button b in AccentRow.Children)
         {
             var state = (TextBlock)((StackPanel)b.Content).Children[2];
-            state.Text = string.Equals((string)state.Tag, s.Accent, StringComparison.OrdinalIgnoreCase) ? "Выбран" : "";
+            state.Text = string.Equals((string)state.Tag, s.Accent, StringComparison.OrdinalIgnoreCase) ? Loc.T("Выбран") : "";
         }
         if (!AccentHex.IsKeyboardFocused) AccentHex.Text = s.Accent;
     }
@@ -1129,7 +1157,7 @@ public partial class IslandWindow : Window
         else if (!on) StopMarquee();
         if (_mode == Mode.Music) SetTargets();
     }
-    // ───────────────────────── Игровой режим ─────────────────────────
+    // ───────────────────────── Game mode ─
 
     private void SetGame(bool on)
     {
@@ -1155,14 +1183,14 @@ public partial class IslandWindow : Window
         _statsPrimed = false;
         _nextStats = every <= 0
             ? DateTime.MaxValue
-            : now.AddMinutes(every); // строго раз в 10 минут, плюс при наведении
+            : now.AddMinutes(every); // strictly every 10 minutes, plus on hover
     }
 
     private void GameTick(DateTime now)
     {
         if (!_statsPrimed && now >= _nextStats.AddSeconds(-1.5))
         {
-            App.Stats.Sample(); // «зарядить» счётчики, чтобы первые цифры были честными
+            App.Stats.Sample(); // prime the counters so the first numbers are accurate
             _statsPrimed = true;
         }
         if (now >= _nextStats)
@@ -1183,7 +1211,7 @@ public partial class IslandWindow : Window
             var g = App.Gpu.Read();
             var gpu = g.Valid && g.Load is { } gl ? gl : s.Gpu;
             var temp = g.Valid && g.Temp is { } gt ? $" {gt:0}°" : "";
-            GameStatsText.Text = $"ЦП {s.Cpu:0}%  ·  ГП {gpu:0}%{temp}  ·  ОЗУ {s.RamUsedGb.ToString("0.0", Ru)}/{s.RamTotalGb:0} ГБ";
+            GameStatsText.Text = Loc.F("ЦП {0}%  ·  ГП {1}%{2}  ·  ОЗУ {3}/{4} ГБ", s.Cpu.ToString("0"), gpu.ToString("0"), temp, s.RamUsedGb.ToString("0.0", Ru), s.RamTotalGb.ToString("0"));
         }
     }
 
@@ -1194,7 +1222,7 @@ public partial class IslandWindow : Window
         GameIdlePanel.Visibility = stats ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>В игре капсула почти прозрачная; наведение, нагрузка и раскрытие делают её видимой.</summary>
+    /// <summary>Capsule opacity in games (hover, load stats and expanding make it fully visible).</summary>
     private void UpdateCapsuleOpacity()
     {
         var target = _mode == Mode.Game && !_gameHover ? GameOpacity : 1.0;
@@ -1202,7 +1230,7 @@ public partial class IslandWindow : Window
         Capsule.BeginAnimation(OpacityProperty, a);
     }
 
-    // ───────────────────────── Настройки ─────────────────────────
+    // ───────────────────────── Settings ─
 
     private void OnSettingsChanged()
     {
@@ -1221,7 +1249,9 @@ public partial class IslandWindow : Window
         SetWeather.IsChecked = s.WeatherEnabled;
         SetLyrics.IsChecked = s.LyricsEnabled;
         SetDesktopBin.IsChecked = !s.HideDesktopBin;
-        if (AdminSetup.Done) { AdminButton.Content = "Повторить настройку"; AdminText.Text = "Сделано: глубокое затемнение, FPS и OpenRGB с полными правами включены."; }
+        LangRu.IsChecked = s.Language != "en";
+        LangEn.IsChecked = s.Language == "en";
+        if (AdminSetup.Done) { AdminButton.Content = Loc.T("Повторить настройку"); AdminText.Text = Loc.T("Сделано: глубокое затемнение, FPS и OpenRGB с полными правами включены."); }
         if (!CityBox.IsKeyboardFocused) CityBox.Text = s.City;
         _updatingSettings = false;
     }
@@ -1258,13 +1288,13 @@ public partial class IslandWindow : Window
     {
         var name = CityBox.Text.Trim();
         if (name.Length == 0) return;
-        CityStatus.Text = "Ищу город…";
+        CityStatus.Text = Loc.T("Ищу город…");
         try
         {
             var r = await WeatherService.GeocodeAsync(name);
             if (r == null)
             {
-                CityStatus.Text = "Город не найден.";
+                CityStatus.Text = Loc.T("Город не найден.");
                 return;
             }
             SettingsStore.Update(s =>
@@ -1274,13 +1304,13 @@ public partial class IslandWindow : Window
                 s.Longitude = r.Value.Lon;
             });
             CityBox.Text = r.Value.Name;
-            CityStatus.Text = "Сохранено: " + r.Value.Name;
+            CityStatus.Text = Loc.T("Сохранено: ") + r.Value.Name;
             App.Weather.Clear();
             await App.Weather.RefreshAsync();
         }
         catch
         {
-            CityStatus.Text = "Нет связи с сервером погоды.";
+            CityStatus.Text = Loc.T("Нет связи с сервером погоды.");
         }
     }
 
@@ -1290,7 +1320,7 @@ public partial class IslandWindow : Window
     {
         _wipeDisarm.Stop();
         _wipeArmed = false;
-        WipeButton.Content = "Удалить все данные";
+        WipeButton.Content = Loc.T("Удалить все данные");
     }
 
     private void Wipe_Click(object sender, RoutedEventArgs e)
@@ -1298,8 +1328,8 @@ public partial class IslandWindow : Window
         if (!_wipeArmed)
         {
             _wipeArmed = true;
-            WipeButton.Content = "Нажмите ещё раз для удаления";
-            WipeStatus.Text = "Удалятся настройки, кэш погоды и текстов, журнал и автозапуск.";
+            WipeButton.Content = Loc.T("Нажмите ещё раз для удаления");
+            WipeStatus.Text = Loc.T("Удалятся настройки, кэш погоды и текстов, журнал и автозапуск.");
             _wipeDisarm.Start();
             return;
         }
@@ -1313,12 +1343,12 @@ public partial class IslandWindow : Window
             _lyricsKey = null;
             SettingsStore.ResetInMemory(new AppSettings { Autostart = false });
             App.Weather.Clear();
-            WipeStatus.Text = "Данные удалены, настройки сброшены.";
+            WipeStatus.Text = Loc.T("Данные удалены, настройки сброшены.");
             FillSettings();
         }
         catch (Exception ex)
         {
-            WipeStatus.Text = "Не всё удалилось: " + ex.Message;
+            WipeStatus.Text = Loc.T("Не всё удалилось: ") + ex.Message;
         }
     }
 

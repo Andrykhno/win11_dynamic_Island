@@ -2,7 +2,7 @@
 
 namespace Win11DynamicIsland.Core;
 
-/// <summary>Невидимое окно-получатель сообщений: горячие клавиши.</summary>
+/// <summary>Invisible message-only window: global hotkeys.</summary>
 public sealed class MessageWindow : IDisposable
 {
     private readonly HwndSource _source;
@@ -29,7 +29,7 @@ public sealed class MessageWindow : IDisposable
         var id = _nextId++;
         if (!Native.RegisterHotKey(Handle, id, mods | Native.MOD_NOREPEAT, vk))
         {
-            Log.Warn($"Горячая клавиша {mods:X}+{vk:X} занята другой программой");
+            Log.Warn($"Hotkey {mods:X}+{vk:X} is taken by another app");
             return false;
         }
         _hotkeys[id] = action;
@@ -44,7 +44,7 @@ public sealed class MessageWindow : IDisposable
                 if (_hotkeys.TryGetValue(wParam.ToInt32(), out var a))
                 {
                     handled = true;
-                    try { a(); } catch (Exception ex) { Log.Error("Ошибка в обработчике горячей клавиши", ex); }
+                    try { a(); } catch (Exception ex) { Log.Error("Hotkey handler error", ex); }
                 }
                 break;
         }

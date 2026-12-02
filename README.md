@@ -1,71 +1,74 @@
 # Win11 Dynamic Island
 
-Одна программа для Windows 11 вместо Windhawk, TranslucentTB и MSI Center: остров сверху экрана, свой «Пуск», своя панель задач и подсветка. C# / .NET 8 / WPF. Ничего не внедряет в explorer.exe и не правит системные файлы, поэтому обновления Windows её не ломают.
+A lightweight shell add-on for Windows 11, written in C# / .NET 8 / WPF: a Dynamic Island-style capsule at the top of the screen with music, lyrics, weather and a control center, monitor brightness over DDC/CI, PC lighting through OpenRGB and a system monitor.
 
-## Что готово (этапы 1–2 из 8)
+It never injects into `explorer.exe` and never patches system files: everything is drawn in its own windows, so Windows updates do not break it. It runs without administrator rights.
 
-**Каркас**
-- Один процесс `Win11DynamicIsland.exe` без прав администратора, повторный запуск открывает настройки в уже работающей копии.
-- Значок в трее: открыть остров, настройки, «Не беспокоить», «Вернуть вид Windows», выход.
-- Настройки в `%LOCALAPPDATA%\Win11DynamicIsland\settings.json`.
-- Автозапуск задачей Планировщика «При входе в систему»: без задержки, обычный приоритет, перезапуск при сбое 3 раза.
-- Защита от сбоев: если прошлый запуск упал, при старте сразу возвращается системная панель задач и показывается уведомление. **Ctrl+Alt+Shift+R** — аварийный возврат в любой момент.
-- Установка в `%LOCALAPPDATA%\Programs\Win11DynamicIsland`, ярлык в «Пуске», удаление через «Параметры → Приложения».
+The interface is available in **Russian and English** (Settings → Language).
 
-**Остров**
-- Капсула по центру верхнего края основного монитора. Пружинные превращения, кроссфейд содержимого, «живая» реакция на курсор.
-- Покой: время, погода (Open-Meteo, без ключа). Пока данных нет, показывается скелетон.
-- Музыка: обложка, время и эквалайзер по реальному уровню звука (WASAPI). Название выезжает бегущей строкой на 10 секунд при смене трека или когда песня начинает играть. Работает со Spotify, браузером и любым плеером, который сообщает о себе Windows.
-- Раскрытый остров (клик по капсуле, закрытие кликом мимо или Esc):
-  - Главная: приветствие, дата, компактная погода, переключатели (Wi‑Fi, Bluetooth, тёмная тема, микрофон, ночной свет Windows с ползунком силы; правый клик открывает параметры Windows), «Сейчас играет», громкость.
-  - Система: нагрузка процессора с графиком за минуту, память, видеокарта AMD (загрузка, температура, хотспот, видеопамять, мощность, вентилятор, частота) без прав администратора. Температуры процессора Windows обычным программам не отдаёт.
-  - Свет: подсветка ПК через OpenRGB (цвет, яркость, вкл/выкл по устройствам) и яркость каждого монитора и всех сразу (DDC/CI, от 10 до 100 %). Dynamic Island сам запускает сервер OpenRGB при старте и возвращает последний цвет.
-  - Музыка: перемотка, управление, громкость, «Открыть плеер», текст песни с lrclib.net с подсветкой строки и автопрокруткой (кэш на диске).
-  - Стиль: акцент (янтарь, киноварь, ультрамарин, оливковый или свой HEX), непрозрачность капсулы и раскрытого острова.
-  - Настройки и экран «Данные»: что хранится, куда программа ходит в интернет, «Удалить все данные».
-- Игровой режим: когда игра или видео на весь экран, остров сжимается в почти прозрачную капсулу с временем, обложкой и значком «играет / пауза». Раз в 10 минут на 8 секунд показывает нагрузку «ЦП · ГП · ОЗУ», при наведении становится видимым и показывает нагрузку, по клику раскрывается. 
-- Строка текста песни нажимается, и трек перематывается к ней. Если плеер не даёт перематывать, над текстом об этом написано.
-- Остров всегда матовый: остров сам снимает экран под собой, размывает и рисует внутри своей формы (поэтому края всегда совпадают и размытие есть с первого кадра). Стекло затемнено как акрил Windows, подкраска 45 % (раскрытый остров 55 %), тонкая кромка 1 px. Вид одинаковый везде, в том числе в игре. Побочный эффект: остров не попадает на скриншоты и записи экрана. В игре размытия нет.
-- Если в Windows выключены анимации, переходы становятся мгновенными.
+## Features
 
-**Замеры** (релизная сборка, на этом ПК, во время игры): готов за ~0,75 с, в простое ~48 МБ ОЗУ (столбец «Память» в Диспетчере задач), ЦП ~0%.
+**Island**
+- Capsule at the top center of the primary monitor with spring morphing and a frosted-glass look: the island captures and blurs what is beneath it and draws it inside its own shape (it is excluded from screen capture, so it never sees itself).
+- Idle: time and weather (Open-Meteo, no API key). Music: cover art, time and an equalizer driven by the real audio level; the track title slides in for 3 seconds when a track changes or starts.
+- Game mode: when a borderless fullscreen game or video is in front, the island shrinks to time and music and shows CPU / GPU / RAM load every 10 minutes and on hover.
+- Drop files or folders on the island to move them to the recycle bin (restorable). The desktop recycle bin icon is hidden and can be brought back in Settings.
 
-## Новое
+**Expanded island** (click the capsule, close with Esc or a click outside)
+- **Home:** compact weather; toggles for Wi-Fi, Bluetooth, dark theme, microphone, night light (with a strength slider), recycle bin and empty bin (right-click opens the matching Windows settings page); now playing with shuffle, previous, play/pause, next and repeat (off → playlist → song); volume.
+- **Music:** cover, seek bar, controls, volume, "open player", synced lyrics from lrclib.net with the current line highlighted (click a line to jump to it). Without lyrics the player takes the whole tab.
+- **Light:** PC lighting through OpenRGB: Off, Screen mode (the lighting follows the color of the chosen monitor), a color palette, HEX, brightness and per-device on/off. Monitor brightness 0–100%: the upper 70% drive the monitor backlight over DDC/CI, the lower 30% dim the picture further with the gamma ramp.
+- **System:** CPU load with a one-minute graph, RAM, and AMD GPU load, temperature, hotspot, memory temperature, VRAM, power, fan and clock (read from the driver via ADL, no elevation). A replacement for the laggy Alt+R overlay.
+- **Settings:** autostart, weather, lyrics, language, desktop recycle bin icon, city, accent color, one-time administrator setup and a Data screen (what is stored, where the app goes online, "Delete all data").
 
-- **Корзина на острове.** Перетащите файлы или папки на капсулу — они уйдут в корзину (их можно восстановить). На «Главной» строка «Корзина» показывает, сколько там лежит, и открывает её; «Очистить корзину» срабатывает со второго нажатия. Значок корзины на рабочем столе спрятан, вернуть его можно в настройках.
-- **Свой ночной свет** через цветовую кривую монитора (как f.lux): включается сразу, сила регулируется ползунком.
-- **Яркость мониторов 0–100 %**: верхние 70 % — подсветка монитора по DDC/CI, нижние 30 % — дополнительное затемнение картинки ниже минимума монитора.
-- **Подсветка ПК**: цвет ставится режимом Static (на платах MSI режим Direct гасит подсветку), пустые адресные зоны JRAINBOW автоматически получают размер, есть кнопка «Выключить».
-- **Разовая настройка с правами администратора** (кнопка в «Настройках», одно окно UAC): снимает ограничение Windows на цветовую кривую (затемнение до 25 %, ночной свет до 1900 K), добавляет пользователя в группу «Пользователи журналов производительности» (для FPS в играх) и ставит автозапуск OpenRGB с полными правами. Дальше программа работает без прав.
-- Аварийный возврат (Ctrl+Alt+Shift+R), выход и запуск после сбоя сбрасывают цвета экрана.
+**Safety**
+- Single instance; launching again opens the settings in the running copy.
+- Autostart via a Task Scheduler "At logon" task (no delay).
+- If the previous run crashed, the stock Windows look is restored at startup. **Ctrl+Alt+Shift+R** restores it at any time; exit and crash recovery also reset screen colors.
 
-## Установка
+**One-time administrator setup** (Settings → Administrator rights, a single UAC prompt). Afterwards the app still runs without elevation, but:
+- the Windows gamma ramp limit is lifted (dimming down to 25%, night light down to 1900 K; takes effect after signing in again);
+- the user is added to the Performance Log Users group (needed for in-game FPS);
+- OpenRGB starts at logon with full rights and sees every device.
+
+## Installation
 
 ```powershell
-.\scripts\build.ps1          # собрать dist\Win11DynamicIsland.exe
+.\scripts\build.ps1                 # builds dist\Win11DynamicIsland.exe (self-contained, no .NET install needed)
 .\dist\Win11DynamicIsland.exe --install
 ```
 
-Установщик копирует программу, включает автозапуск и запускает её. Права администратора не нужны.
+The installer copies the app to `%LOCALAPPDATA%\Programs\Win11DynamicIsland`, adds a Start menu shortcut, an entry in Settings → Apps (uninstall from there) and autostart, then launches it. No administrator rights are required.
 
-Другие ключи: `--uninstall`, `--exit` (закрыть работающую копию), `--restore` (только вернуть панель задач), `--snapshot <папка>` (нарисовать все состояния острова в PNG без показа на экране).
+Other switches: `--uninstall`, `--exit` (close the running copy), `--restore` (only restore the taskbar), `--snapshot <folder> [--bg <image>] [--en]` (render every island state to PNG without showing anything on screen), `--probe-gpu` (log the GPU sensors).
 
-## Разработка
+### PC lighting
+
+Lighting is handled by the free [OpenRGB](https://openrgb.org) app (the island talks to its SDK server on `127.0.0.1:6742`). Install OpenRGB, run it once as administrator so it detects the motherboard, and close MSI Center (two apps cannot control lighting at the same time). The island starts the OpenRGB server itself when it is installed. Empty addressable headers (JRAINBOW) are given a size automatically.
+
+## Development
 
 ```powershell
 dotnet build src\Win11DynamicIsland -c Debug
 src\Win11DynamicIsland\bin\Debug\net8.0-windows10.0.22621.0\Win11DynamicIsland.exe
 ```
 
-Журнал: `%LOCALAPPDATA%\Win11DynamicIsland\logs\win11-dynamic-island.log`.
+Log: `%LOCALAPPDATA%\Win11DynamicIsland\logs\win11-dynamic-island.log`.
 
-## Дальше по ТЗ
+Project layout: `Core` (settings, autostart, installer, crash guard, admin setup), `Services` (media, weather, lyrics, audio, system stats, GPU sensors, monitors, gamma, OpenRGB, recycle bin), `Island` (the island window and its tabs), `Ui` and `Theme` (controls, icons, palette, localization).
 
-3. Центр управления: плитки Wi‑Fi / Bluetooth / VPN / тема / микрофон / питание, выбор устройства вывода, инструменты (скриншот, OCR, пипетка), .
-4. Alt+Space-поиск, таймер, звонки, уведомления по HTTP `127.0.0.1:47823/notify`, хук Claude Code.
-5. Свой «Пуск» с перехватом Win.
-6. Своя панель задач на ManagedShell.
-7. Игровой режим с FPS (ETW) и виджеты рабочего стола.
-8. Подсветка через OpenRGB.
+## Privacy
 
-Также отложено: стили «стекло» и «неон», новогодний режим, шрифт Unbounded (сейчас вместо него Segoe UI Variable Display).
+Everything is stored on this PC only, in `%LOCALAPPDATA%\Win11DynamicIsland` (settings, weather and lyrics cache, log). The app goes online only for weather (`api.open-meteo.com`) and lyrics (`lrclib.net`).
+
+## Roadmap
+
+- Alt+Space search, timer, call indicator, notifications over HTTP `127.0.0.1:47823/notify` and a Claude Code hook.
+- Own Start menu with Win key interception.
+- Own taskbar on ManagedShell.
+- In-game FPS (ETW) and desktop widgets.
+- CPU temperature through an elevated helper.
+
+## License
+
+Fonts: Unbounded is licensed under the SIL Open Font License (`src/Win11DynamicIsland/Assets/Fonts/OFL.txt`).

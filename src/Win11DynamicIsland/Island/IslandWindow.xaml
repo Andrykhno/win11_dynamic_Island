@@ -232,7 +232,7 @@
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Prev_Click" ToolTip="Назад">
                                                 <ui:Glyph Data="{StaticResource I.Prev}" Width="20" Height="20"/>
                                             </Button>
-                                            <Button Style="{StaticResource PillButton}" Width="60" Height="44" Margin="10,0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
+                                            <Button Style="{StaticResource SurfaceButton}" Width="56" Height="44" Margin="10,0" Padding="0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
                                                 <ui:Glyph x:Name="HomePlayIcon" Data="{StaticResource I.Play}" Width="24" Height="24"/>
                                             </Button>
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Next_Click" ToolTip="Вперёд">
@@ -298,7 +298,7 @@
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Prev_Click" ToolTip="Назад">
                                             <ui:Glyph Data="{StaticResource I.Prev}" Width="18" Height="18"/>
                                         </Button>
-                                        <Button Style="{StaticResource PillButton}" Width="56" Height="40" Margin="8,0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
+                                        <Button Style="{StaticResource IconButton}" Width="48" Height="36" Margin="8,0" Click="PlayPause_Click" ToolTip="Пауза / воспроизведение">
                                             <ui:Glyph x:Name="MusPlayIcon" Data="{StaticResource I.Play}" Width="20" Height="20"/>
                                         </Button>
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Next_Click" ToolTip="Вперёд">

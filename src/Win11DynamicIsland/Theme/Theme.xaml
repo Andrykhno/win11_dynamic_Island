@@ -46,7 +46,7 @@
         <!-- corner radius of the button (Tag is used as a CornerRadius holder) -->
         <Setter Property="Tag">
             <Setter.Value>
-                <CornerRadius>8</CornerRadius>
+                <CornerRadius>2</CornerRadius>
             </Setter.Value>
         </Setter>
         <Setter Property="Template">
@@ -85,7 +85,7 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Tag">
             <Setter.Value>
-                <CornerRadius>22</CornerRadius>
+                <CornerRadius>2</CornerRadius>
             </Setter.Value>
         </Setter>
     </Style>
@@ -102,7 +102,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Bd" Width="56" Height="24" CornerRadius="12" BorderThickness="1"
+                    <Border x:Name="Bd" Width="56" Height="24" CornerRadius="2" BorderThickness="1"
                             BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}">
                         <TextBlock x:Name="Tx" Text="{DynamicResource S.Off}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -131,7 +131,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
-                        <Border x:Name="Bd" CornerRadius="8" Padding="10,6" Margin="0,0,2,0" Background="Transparent">
+                        <Border x:Name="Bd" CornerRadius="2" Padding="10,6" Margin="0,0,2,0" Background="Transparent">
                             <ContentPresenter x:Name="Cp" TextElement.Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                         <Border x:Name="Bar" Height="2" VerticalAlignment="Bottom" Margin="10,0,12,-10"
@@ -250,7 +250,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

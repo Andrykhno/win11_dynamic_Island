@@ -65,6 +65,33 @@ public partial class App : Application
             }).Wait();
             Shutdown(0);
             return;
+        }        if (args.Contains("--probe-media"))
+        {
+            AppPaths.Ensure();
+            Task.Run(async () =>
+            {
+                var mgr = await global::Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+                var s = mgr.GetCurrentSession();
+                if (s == null) { Log.Info("Media probe: no session"); return; }
+                var i = s.GetPlaybackInfo();
+                Log.Info($"Media probe: app={s.SourceAppUserModelId} shuffleEnabled={i.Controls.IsShuffleEnabled} shuffle={i.IsShuffleActive} repeatEnabled={i.Controls.IsRepeatEnabled} repeat={i.AutoRepeatMode}");
+                var rBefore = i.AutoRepeatMode ?? global::Windows.Media.MediaPlaybackAutoRepeatMode.None;
+                var rTarget = rBefore == global::Windows.Media.MediaPlaybackAutoRepeatMode.None ? global::Windows.Media.MediaPlaybackAutoRepeatMode.List : global::Windows.Media.MediaPlaybackAutoRepeatMode.None;
+                var rOk = await s.TryChangeAutoRepeatModeAsync(rTarget);
+                await Task.Delay(1200);
+                Log.Info($"Media probe: repeat request accepted={rOk}, changed={s.GetPlaybackInfo().AutoRepeatMode != rBefore}");
+                await s.TryChangeAutoRepeatModeAsync(rBefore);
+                await Task.Delay(800);                var before = i.IsShuffleActive == true;
+                var ok = await s.TryChangeShuffleActiveAsync(!before);
+                await Task.Delay(1200);
+                var after = s.GetPlaybackInfo().IsShuffleActive == true;
+                Log.Info($"Media probe: shuffle request accepted={ok}, changed={after != before}");
+                await s.TryChangeShuffleActiveAsync(before);
+                await Task.Delay(800);
+                Log.Info($"Media probe: restored={s.GetPlaybackInfo().IsShuffleActive == before}");
+            }).Wait();
+            Shutdown(0);
+            return;
         }        if (args.Contains("--probe-gpu")) { AppPaths.Ensure(); using var g = new GpuSensors(); Log.Info("GPU probe:" + Environment.NewLine + g.Dump()); Shutdown(0); return; }
         var snap = Array.IndexOf(args, "--snapshot");
         if (snap >= 0)

@@ -15,7 +15,7 @@ The interface is available in **Russian and English** (Settings → Language).
 - Drop files or folders on the island to move them to the recycle bin (restorable). The desktop recycle bin icon is hidden and can be brought back in Settings.
 
 **Expanded island** (click the capsule, close with Esc or a click outside)
-- **Home:** compact weather; toggles for Wi-Fi, Bluetooth, dark theme, microphone, night light (with a strength slider), recycle bin and empty bin (right-click opens the matching Windows settings page); now playing with shuffle, previous, play/pause, next and repeat (off → playlist → song); volume.
+- **Home:** compact weather; toggles for Wi-Fi, Bluetooth, dark theme, microphone, night light (with a strength slider), recycle bin and empty bin (right-click opens the matching Windows settings page); now playing with previous, play/pause, next and repeat (left click: off → playlist → song, right click goes back); volume.
 - **Music:** cover, seek bar, controls, volume, "open player", synced lyrics from lrclib.net with the current line highlighted (click a line to jump to it). Without lyrics the player takes the whole tab.
 - **Light:** PC lighting through OpenRGB: Off, Screen mode (the lighting follows the color of the chosen monitor), a color palette, HEX, brightness and per-device on/off. Monitor brightness 0–100%: the upper 70% drive the monitor backlight over DDC/CI, the lower 30% dim the picture further with the gamma ramp.
 - **System:** CPU load with a one-minute graph, RAM, and AMD GPU load, temperature, hotspot, memory temperature, VRAM, power, fan and clock (read from the driver via ADL, no elevation). A replacement for the laggy Alt+R overlay.

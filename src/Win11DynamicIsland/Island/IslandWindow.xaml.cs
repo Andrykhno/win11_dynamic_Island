@@ -783,7 +783,6 @@ public partial class IslandWindow : Window
     }
 
     private async void PlayPause_Click(object sender, RoutedEventArgs e) => await App.Media.PlayPauseAsync();
-    private async void Shuffle_Click(object sender, RoutedEventArgs e) => await App.Media.ToggleShuffleAsync();
     private async void Repeat_Click(object sender, RoutedEventArgs e) => await App.Media.CycleRepeatAsync();
     private async void Repeat_RightClick(object sender, MouseButtonEventArgs e)
     {
@@ -791,15 +790,11 @@ public partial class IslandWindow : Window
         await App.Media.CycleRepeatAsync(backward: true);
     }
 
-    /// <summary>Shuffle and repeat buttons: accent when active, hidden if the player does not support them.</summary>
+    /// <summary>Repeat buttons: accent when active, hidden if the player does not support repeat.
+    /// (Shuffle was removed: Spotify accepts the request through Windows but ignores it.)</summary>
     private void UpdateShuffleRepeat()
     {
         var m = App.Media;
-        foreach (var (btn, icon) in new[] { (HomeShuffle, HomeShuffleIcon), (MusShuffle, MusShuffleIcon) })
-        {
-            btn.Visibility = m.CanShuffle ? Visibility.Visible : Visibility.Hidden;
-            icon.SetResourceReference(Glyph.StrokeProperty, m.Shuffle ? "AccentBrush" : "MutedBrush");
-        }
         var mode = m.Repeat;
         foreach (var (btn, icon) in new[] { (HomeRepeat, HomeRepeatIcon), (MusRepeat, MusRepeatIcon) })
         {

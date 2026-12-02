@@ -228,9 +228,6 @@
                                         <TextBlock x:Name="HomeArtist" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"
                                                    HorizontalAlignment="Center" MaxWidth="250" Margin="0,2,0,0"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-                                            <Button x:Name="HomeShuffle" Style="{StaticResource IconButton}" Width="36" Height="40" Margin="0,0,6,0" Click="Shuffle_Click" ToolTip="Перемешать">
-                                                <ui:Glyph x:Name="HomeShuffleIcon" Data="{StaticResource I.Shuffle}" Width="17" Height="17"/>
-                                            </Button>
                                             <Button Style="{StaticResource IconButton}" Width="44" Height="40" Click="Prev_Click" ToolTip="Назад">
                                                 <ui:Glyph Data="{StaticResource I.Prev}" Width="20" Height="20"/>
                                             </Button>
@@ -296,9 +293,6 @@
                                         <TextBlock x:Name="MusDur" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
-                                        <Button x:Name="MusShuffle" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="0,0,6,0" Click="Shuffle_Click" ToolTip="Перемешать">
-                                            <ui:Glyph x:Name="MusShuffleIcon" Data="{StaticResource I.Shuffle}" Width="17" Height="17"/>
-                                        </Button>
                                         <Button Style="{StaticResource IconButton}" Width="40" Height="36" Click="Prev_Click" ToolTip="Назад">
                                             <ui:Glyph Data="{StaticResource I.Prev}" Width="18" Height="18"/>
                                         </Button>

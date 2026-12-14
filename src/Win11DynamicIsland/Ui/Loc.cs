@@ -140,7 +140,7 @@ public static class Loc
         ["ЦП {0}%  ·  ГП {1}%{2}  ·  ОЗУ {3}/{4} ГБ"] = "CPU {0}%  ·  GPU {1}%{2}  ·  RAM {3}/{4} GB",
 
         // Tray and notifications
-        ["Открыть остров"] = "Open island", ["Вернуть вид Windows"] = "Restore Windows look", ["Выход"] = "Exit",
+        ["Открыть остров"] = "Open island", ["Скрыть / показать остров"] = "Hide / show island", ["Вернуть вид Windows"] = "Restore Windows look", ["Выход"] = "Exit",
         ["Прошлый запуск завершился сбоем. Вид Windows восстановлен."] = "The previous run crashed. The Windows look has been restored.",
         ["Вид Windows восстановлен."] = "The Windows look has been restored.",
     };

@@ -147,6 +147,7 @@ public partial class App : Application
 
         _messages = new MessageWindow();
         _messages.RegisterHotkey(Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_SHIFT, 0x52 /* R */, EmergencyRestore);
+        _messages.RegisterHotkey(Native.MOD_CONTROL | Native.MOD_ALT, 0x48 /* H */, ToggleIslandHidden);
 
         _tray = new TrayController();
         _tray.Create();
@@ -278,6 +279,13 @@ public partial class App : Application
     {
         Island?.Close();
         Island = null;
+    }
+
+    /// <summary>Ctrl+Alt+H: hide the island until pressed again (not saved; it comes back after a restart).</summary>
+    public void ToggleIslandHidden()
+    {
+        if (Island != null) { HideIsland(); Log.Info("Island hidden by hotkey"); }
+        else { ShowIsland(); Log.Info("Island shown by hotkey"); }
     }
 
     public void OpenSettings()

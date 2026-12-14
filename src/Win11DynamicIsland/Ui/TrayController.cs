@@ -16,6 +16,9 @@ public sealed class TrayController : IDisposable
         var menu = new ContextMenu();
         menu.SetResourceReference(FrameworkElement.StyleProperty, "DarkMenu");
         menu.Items.Add(Item(Loc.T("Открыть остров"), () => { if (App.Island == null) App.Current.ShowIsland(); App.Island?.Expand("home"); }));
+        var toggle = Item(Loc.T("Скрыть / показать остров"), () => App.Current.ToggleIslandHidden());
+        toggle.InputGestureText = "Ctrl+Alt+H";
+        menu.Items.Add(toggle);
         menu.Items.Add(Item(Loc.T("Настройки"), () => App.Current.OpenSettings()));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(Loc.T("Вернуть вид Windows"), () => App.Current.EmergencyRestore()));

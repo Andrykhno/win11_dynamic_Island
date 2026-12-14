@@ -1,4 +1,4 @@
-# Win11 Dynamic Island
+﻿# Win11 Dynamic Island
 
 A lightweight shell add-on for Windows 11, written in C# / .NET 8 / WPF: a Dynamic Island-style capsule at the top of the screen with music, lyrics, weather and a control center, monitor brightness over DDC/CI, PC lighting through OpenRGB and a system monitor.
 
@@ -34,6 +34,7 @@ The interface is available in **Russian and English** (Settings → Language).
 **Safety**
 - Single instance; launching again opens the settings in the running copy.
 - Autostart via a Task Scheduler "At logon" task (no delay).
+- **Ctrl+Alt+H** hides the island and shows it again (also in the tray menu).
 - If the previous run crashed, the stock Windows look is restored at startup. **Ctrl+Alt+Shift+R** restores it at any time; exit and crash recovery also reset screen colors.
 
 **One-time administrator setup** (Settings → Administrator rights, a single UAC prompt). Afterwards the app still runs without elevation, but:

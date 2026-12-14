@@ -170,7 +170,10 @@ public partial class App : Application
         _gammaTimer.Start();
 
         ListenSignals();
-        SystemEvents.SessionEnding += (_, e) => ExitApp("Windows session ending (" + e.Reason + ")");
+        // Shutdown / sign-out. SystemEvents raises this on its own thread, so clear the marker right here
+        // (Windows may kill us at any moment) and do the rest on the UI thread.
+        SystemEvents.SessionEnding += (_, e) => OnWindowsShutdown("Windows session ending (" + e.Reason + ")");
+        SystemEvents.SessionEnded += (_, e) => OnWindowsShutdown("Windows session ended (" + e.Reason + ")");
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.InvokeAsync(() => Island?.Reposition());
         SystemEvents.PowerModeChanged += (_, pe) =>
         {
@@ -178,8 +181,6 @@ public partial class App : Application
                 Dispatcher.InvokeAsync(async () => { Island?.Reposition(); await Weather.RefreshAsync(); });
         };
 
-        if (crashed)
-            _tray.Notify("Dynamic Island", Loc.T("Прошлый запуск завершился сбоем. Вид Windows восстановлен."));
 
         // Sync autostart in the background so startup is not delayed
         Task.Run(Autostart.RemoveLegacy);
@@ -308,6 +309,23 @@ public partial class App : Application
     }
 
     public void ExitApp() => ExitApp("tray menu");
+
+    /// <summary>WPF's own end-of-session notification (WM_QUERYENDSESSION on any of our windows).</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        OnWindowsShutdown("Windows session ending (" + e.ReasonSessionEnding + ")");
+    }
+
+    /// <summary>Safe from any thread: mark a clean exit at once, then close on the UI thread.</summary>
+    private void OnWindowsShutdown(string reason)
+    {
+        ShellGuard.MarkClean();
+        GammaService.ResetAll();
+        Log.Info("Shutdown notice: " + reason);
+        if (Dispatcher.CheckAccess()) ExitApp(reason);
+        else Dispatcher.BeginInvoke(() => ExitApp(reason));
+    }
 
     public void ExitApp(string reason)
     {

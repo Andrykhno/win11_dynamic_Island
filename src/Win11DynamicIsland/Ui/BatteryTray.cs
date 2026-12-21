@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,33 +10,15 @@ using Win11DynamicIsland.Services;
 namespace Win11DynamicIsland.Ui;
 
 /// <summary>
-/// Battery percentages next to the clock: one tray icon per connected device, a small device glyph above the number.
-/// An icon exists only while its device is connected and its level is known.
+/// Battery percentages next to the clock. Each connected device takes two neighboring tray icons:
+/// the Windows 11 system glyph and the number, because both do not fit legibly into one 16x16 icon.
+/// They exist only while the device is connected and its level is known.
 /// </summary>
 public sealed class BatteryTray : IDisposable
 {
-    // Hand-drawn for a 16x16 icon: text rendering turns three digits into mush at this size
-    private static readonly string[] MouseGlyph =
-        [".....##.##......", "....###.###.....", "....###.###.....", "....#######.....", "....#######.....", ".....#####......"];
-    private static readonly string[] GamepadGlyph =
-        ["...###....###...", "..############..", "..#.########.#..", "..############..", "..####....####..", "..##........##.."];
-    private static readonly string[][] Digits =
-    [
-        [".###.", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
-        [".##", "###", ".##", ".##", ".##", ".##", ".##", ".##"],
-        [".###.", "##.##", "...##", "...##", "..##.", ".##..", "##...", "#####"],
-        [".###.", "##.##", "...##", "..##.", "...##", "...##", "##.##", ".###."],
-        ["...##", "..###", ".####", "##.##", "#####", "...##", "...##", "...##"],
-        ["#####", "##...", "##...", "####.", "...##", "...##", "##.##", ".###."],
-        [".###.", "##.##", "##...", "####.", "##.##", "##.##", "##.##", ".###."],
-        ["#####", "...##", "...##", "..##.", "..##.", ".##..", ".##..", ".##.."],
-        [".###.", "##.##", "##.##", ".###.", "##.##", "##.##", "##.##", ".###."],
-        [".###.", "##.##", "##.##", "##.##", ".####", "...##", "##.##", ".###."],
-    ];
-
     private readonly BatteryService _service;
-    private readonly Slot _mouse = new("battery-mouse", "Мышь", MouseGlyph);
-    private readonly Slot _gamepad = new("battery-gamepad", "Геймпад", GamepadGlyph);
+    private readonly Device _mouse = new("battery-mouse", "Мышь", "\uE962");
+    private readonly Device _gamepad = new("battery-gamepad", "Геймпад", "\uE7FC");
     private bool _disposed;
 
     public BatteryTray(BatteryService service)
@@ -68,85 +51,106 @@ public sealed class BatteryTray : IDisposable
         _gamepad.Show(null);
     }
 
-    private sealed class Slot(string key, string name, string[] glyph)
+    private sealed class Device(string key, string name, string glyph)
     {
-        // Windows ties a tray GUID to the exe path, so the path is part of it
-        private readonly Guid _id = new(MD5.HashData(Encoding.UTF8.GetBytes(key + "|" + AppPaths.CurrentExe.ToLowerInvariant())));
-        private TaskbarIcon? _tray;
-        private Icon? _icon;
+        private readonly Slot _number = new(key + "-percent");
+        private readonly Slot _glyph = new(key + "-symbol");
         private (BatteryLevel Level, bool Light, string Tip, int Size)? _shown;
 
         public void Show(BatteryLevel? level)
         {
             if (level == null)
             {
-                _tray?.Dispose();
-                _tray = null;
-                Release(_icon);
-                _icon = null;
+                _glyph.Hide();
+                _number.Hide();
                 _shown = null;
                 return;
             }
 
             var light = LightTaskbar();
+            var size = Math.Max(16, GetSystemMetrics(49 /* SM_CXSMICON */));
             var tip = $"{Loc.T(name)}: {level.Percent}%" + (level.Charging ? " · " + Loc.T("заряжается") : "");
-            var next = (level, light, tip, Math.Max(16, GetSystemMetrics(49 /* SM_CXSMICON */)));
+            var next = (level, light, tip, size);
             if (_shown == next) return;
             _shown = next;
 
-            var old = _icon;
-            _icon = Draw(level, light, next.Item4);
-            if (_tray == null)
-            {
-                _tray = new TaskbarIcon { Id = _id, Icon = _icon, ToolTipText = tip, NoLeftClickDelay = true };
-                _tray.TrayLeftMouseUp += (_, _) => TrayController.ToggleIsland();
-                _tray.ForceCreate(false);
-                _ = TrayController.SetPromoted(_id, true);
-            }
-            else
-            {
-                _tray.Icon = _icon;
-                _tray.ToolTipText = tip;
-            }
-            Release(old);
-        }
-
-        private Icon Draw(BatteryLevel level, bool light, int size)
-        {
-            var text = light ? Color.FromArgb(0x1A, 0x1A, 0x1A) : Color.FromArgb(0xF4, 0xF2, 0xEE);
-            if (level.Percent <= 20 && !level.Charging) text = Color.FromArgb(0xE8, 0x5A, 0x4A);
+            var text = light ? Color.FromArgb(0x1A, 0x1A, 0x1A) : Color.White;
+            if (level.Percent <= 20 && !level.Charging) text = Color.FromArgb(0xFF, 0x6B, 0x5A);
             var accent = light ? Color.FromArgb(0xA8, 0x68, 0x10) : Color.FromArgb(0xF0, 0xA8, 0x3C);
 
-            using var bitmap = new Bitmap(size, size);
-            using (var g = Graphics.FromImage(bitmap))
-            {
-                g.ScaleTransform(size / 16f, size / 16f);
-                Pixels(g, glyph, 0, 0, level.Charging ? accent : text);
-                var number = level.Percent.ToString();
-                var width = number.Sum(c => Digits[c - '0'][0].Length) + number.Length - 1;
-                var x = (16 - width) / 2;
-                foreach (var c in number)
-                {
-                    var digit = Digits[c - '0'];
-                    Pixels(g, digit, x, 8, text);
-                    x += digit[0].Length + 1;
-                }
-            }
-            return Icon.FromHandle(bitmap.GetHicon());
+            // Windows adds a new icon to the left of the existing ones: the number first, then its glyph
+            _number.Show(DrawText(level.Percent.ToString(), "Tahoma", 11, text, size), tip);
+            _glyph.Show(DrawText(glyph, "Segoe Fluent Icons", 16, level.Charging ? accent : text, size), tip);
         }
 
-        private static void Pixels(Graphics g, string[] rows, int left, int top, Color color)
+        /// <summary>Text centered by its actual pixels; font metrics would leave it a pixel or two off.</summary>
+        private static Icon DrawText(string s, string font, float px, Color color, int size)
         {
-            using var brush = new SolidBrush(color);
-            for (var y = 0; y < rows.Length; y++)
-                for (var x = 0; x < rows[y].Length; x++)
-                    if (rows[y][x] == '#') g.FillRectangle(brush, left + x, top + y, 1, 1);
+            using var wide = new Bitmap(size * 2, size * 2);
+            using (var g = Graphics.FromImage(wide))
+            using (var f = new Font(font, px * size / 16f, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var brush = new SolidBrush(color))
+            {
+                // Small digits are only sharp without smoothing; the glyph and larger sizes need it
+                g.TextRenderingHint = size == 16 && px < 16 ? TextRenderingHint.SingleBitPerPixelGridFit : TextRenderingHint.AntiAliasGridFit;
+                g.DrawString(s, f, brush, size / 2, size / 2, StringFormat.GenericTypographic);
+            }
+
+            int left = wide.Width, top = wide.Height, right = 0, bottom = 0;
+            for (var y = 0; y < wide.Height; y++)
+                for (var x = 0; x < wide.Width; x++)
+                    if (wide.GetPixel(x, y).A > 40)
+                    {
+                        left = Math.Min(left, x); right = Math.Max(right, x + 1);
+                        top = Math.Min(top, y); bottom = Math.Max(bottom, y + 1);
+                    }
+
+            using var icon = new Bitmap(size, size);
+            using (var g = Graphics.FromImage(icon))
+                g.DrawImageUnscaled(wide, (size - (right - left)) / 2 - left, (size - (bottom - top)) / 2 - top);
+            return Icon.FromHandle(icon.GetHicon());
         }
 
         private static bool LightTaskbar()
         {
             using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
             return k?.GetValue("SystemUsesLightTheme") is int v && v == 1;
+        }
+    }
+
+    /// <summary>One tray icon.</summary>
+    private sealed class Slot(string key)
+    {
+        // Windows ties a tray GUID to the exe path, so the path is part of it
+        private readonly Guid _id = new(MD5.HashData(Encoding.UTF8.GetBytes(key + "|" + AppPaths.CurrentExe.ToLowerInvariant())));
+        private TaskbarIcon? _tray;
+        private Icon? _icon;
+
+        public void Show(Icon icon, string tip)
+        {
+            var old = _icon;
+            _icon = icon;
+            if (_tray == null)
+            {
+                _tray = new TaskbarIcon { Id = _id, Icon = icon, ToolTipText = tip, NoLeftClickDelay = true };
+                _tray.TrayLeftMouseUp += (_, _) => TrayController.ToggleIsland();
+                _tray.ForceCreate(false);
+                _ = TrayController.SetPromoted(_id, true);
+            }
+            else
+            {
+                _tray.Icon = icon;
+                _tray.ToolTipText = tip;
+            }
+            Release(old);
+        }
+
+        public void Hide()
+        {
+            _tray?.Dispose();
+            _tray = null;
+            Release(_icon);
+            _icon = null;
         }
 
         private static void Release(Icon? icon)

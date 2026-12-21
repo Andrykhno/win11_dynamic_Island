@@ -96,7 +96,7 @@ public static class Loc
 
         // Home toggles
         ["Тёмная тема"] = "Dark theme", ["Микрофон"] = "Microphone", ["Ночной свет"] = "Night light", ["Корзина"] = "Recycle bin",
-        ["Очистить корзину"] = "Empty recycle bin", ["Нажмите ещё раз"] = "Click again", ["Очищаю…"] = "Emptying…",
+        ["Просмотр корзины"] = "View recycle bin", ["Очистить корзину"] = "Empty recycle bin", ["Нажмите ещё раз"] = "Click again", ["Очищаю…"] = "Emptying…",
         ["Кабель"] = "Cable", ["Нет сети"] = "No network", ["Нет адаптера"] = "No adapter", ["Нет"] = "None", ["Пусто"] = "Empty",
         ["Ощущается {0} · {1} м/с"] = "Feels like {0} · {1} m/s",
 

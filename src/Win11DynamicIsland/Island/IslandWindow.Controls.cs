@@ -37,6 +37,7 @@ public partial class IslandWindow
         // divider between the toggles and the recycle bin, same style as the column dividers
         ControlsList.Children.Add(new Border { Height = 1, Margin = new Thickness(8, 6, 8, 6), Background = (Brush)FindResource("LineBrush") });
         AddCtl(ControlsList, "bin", "I.Trash", Loc.T("Корзина"), () => { RecycleService.Open(); return Task.CompletedTask; }, null);
+        AddCtl(ControlsList, "bin-open", "I.Open", Loc.T("Просмотр корзины"), () => { RecycleService.Open(); return Task.CompletedTask; }, null);
         AddCtl(ControlsList, "bin-empty", "I.Trash", Loc.T("Очистить корзину"), EmptyBinAsync, null);
         RefreshControls();
     }

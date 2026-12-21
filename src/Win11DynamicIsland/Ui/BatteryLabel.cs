@@ -83,7 +83,7 @@ public sealed class BatteryLabel : IDisposable
             Title = "Dynamic Island battery",
             WindowStyle = WindowStyle.None,
             AllowsTransparency = true,
-            Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), // invisible, but the whole area takes the click
+            Background = Brushes.Transparent,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
             ShowActivated = false,
@@ -95,10 +95,10 @@ public sealed class BatteryLabel : IDisposable
             Content = new Border { Padding = new Thickness(0, 6, 0, 6), Child = _blocks },
         };
         TextOptions.SetTextRenderingMode(_window, TextRenderingMode.Grayscale); // like the clock
-        _window.MouseLeftButtonUp += (_, _) => TrayController.ToggleIsland();
         var helper = new WindowInteropHelper(_window) { Owner = taskbar };
         _hwnd = helper.EnsureHandle();
-        Native.AddExStyle(_hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE);
+        // Display only: clicks go through to the taskbar
+        Native.AddExStyle(_hwnd, Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE | Native.WS_EX_TRANSPARENT);
     }
 
     private void Build(BatteryLevel? mouse, BatteryLevel? gamepad, bool light)

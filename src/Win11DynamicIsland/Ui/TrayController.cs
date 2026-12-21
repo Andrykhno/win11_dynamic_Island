@@ -37,7 +37,7 @@ public sealed class TrayController : IDisposable
         _ = SetPromoted(_icon.Id, false);
     }
 
-    /// <summary>Left click on the tray icon or the battery label.</summary>
+    /// <summary>Left click on the tray icon.</summary>
     public static void ToggleIsland()
     {
         if (App.Island == null) App.Current.OpenSettings();

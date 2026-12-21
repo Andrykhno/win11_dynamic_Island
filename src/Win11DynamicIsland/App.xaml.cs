@@ -18,7 +18,7 @@ public partial class App : Application
     private RegisteredWaitHandle? _showWait, _exitWait;
     private MessageWindow? _messages;
     private TrayController? _tray;
-    private BatteryTray? _batteryTray;
+    private BatteryLabel? _batteryLabel;
     private bool _exiting;
 
     public static MediaService Media { get; private set; } = null!;
@@ -188,8 +188,8 @@ public partial class App : Application
         Task.Run(Autostart.RemoveLegacy);
         if (SettingsStore.Current.Autostart && AppPaths.IsRunningInstalled)
             Task.Run(() => Autostart.Enable(AppPaths.CurrentExe));
-        // Mouse and gamepad battery next to the clock
-        _batteryTray = new BatteryTray(Battery);
+        // Mouse and gamepad battery on the taskbar
+        _batteryLabel = new BatteryLabel(Battery);
         Battery.Start();
 
         // Release spare memory right after startup
@@ -267,11 +267,11 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = new TrayController();
         _tray.Create();
-        RefreshBatteryTray();
+        RefreshBatteryLabel();
         Island?.Expand("settings");
     }
 
-    public void RefreshBatteryTray() => _batteryTray?.Refresh();
+    public void RefreshBatteryLabel() => _batteryLabel?.Refresh();
 
     public void ShowIsland()
     {
@@ -348,7 +348,7 @@ public partial class App : Application
         {
             Island?.Close();
             _tray?.Dispose();
-            _batteryTray?.Dispose();
+            _batteryLabel?.Dispose();
             Battery.Dispose();
             _messages?.Dispose();
             Audio?.Dispose();

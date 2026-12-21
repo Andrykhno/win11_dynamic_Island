@@ -37,7 +37,7 @@ public sealed class TrayController : IDisposable
         _ = SetPromoted(_icon.Id, false);
     }
 
-    /// <summary>Left click on any of our tray icons.</summary>
+    /// <summary>Left click on the tray icon or the battery label.</summary>
     public static void ToggleIsland()
     {
         if (App.Island == null) App.Current.OpenSettings();
@@ -65,7 +65,7 @@ public sealed class TrayController : IDisposable
                     if (k?.GetValue("IconGuid") is not string guid || !Guid.TryParse(guid, out var g) || g != id) continue;
                     if (k.GetValue("IsPromoted") is int v && v == want) return;
                     k.SetValue("IsPromoted", want, Microsoft.Win32.RegistryValueKind.DWord);
-                    Log.Info(promoted ? "Battery icon placed next to the clock" : "Tray icon moved to the hidden-icons flyout");
+                    Log.Info(promoted ? "Tray icon placed next to the clock" : "Tray icon moved to the hidden-icons flyout");
                     return;
                 }
             }

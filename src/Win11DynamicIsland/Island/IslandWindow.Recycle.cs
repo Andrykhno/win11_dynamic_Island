@@ -85,7 +85,7 @@ public partial class IslandWindow
     private void SetBattery_Click(object sender, RoutedEventArgs e)
     {
         SettingsStore.Update(s => s.BatteryTray = SetBattery.IsChecked == true);
-        App.Current.RefreshBatteryTray();
+        App.Current.RefreshBatteryLabel();
     }
 
     private void SetDesktopBin_Click(object sender, RoutedEventArgs e)

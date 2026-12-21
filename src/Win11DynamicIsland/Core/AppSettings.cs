@@ -49,6 +49,9 @@ public sealed class AppSettings
     public bool NightOn { get; set; }
     /// <summary>The recycle bin lives on the island; the desktop icon is hidden.</summary>
     public bool HideDesktopBin { get; set; } = true;
+
+    /// <summary>Show the mouse and gamepad battery next to the clock.</summary>
+    public bool BatteryTray { get; set; } = true;
     /// <summary>Per-monitor picture dimming (device → 1 = no dimming).</summary>
     public Dictionary<string, double> MonitorDim { get; set; } = new();
     public int NightStrength { get; set; } = 50;

@@ -82,6 +82,12 @@ public partial class IslandWindow
         Dispatcher.BeginInvoke(() => App.Current.ReloadUi());
     }
 
+    private void SetBattery_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsStore.Update(s => s.BatteryTray = SetBattery.IsChecked == true);
+        App.Current.RefreshBatteryTray();
+    }
+
     private void SetDesktopBin_Click(object sender, RoutedEventArgs e)
     {
         var show = SetDesktopBin.IsChecked == true;

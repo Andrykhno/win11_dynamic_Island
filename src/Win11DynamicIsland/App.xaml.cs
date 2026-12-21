@@ -18,6 +18,7 @@ public partial class App : Application
     private RegisteredWaitHandle? _showWait, _exitWait;
     private MessageWindow? _messages;
     private TrayController? _tray;
+    private BatteryTray? _batteryTray;
     private bool _exiting;
 
     public static MediaService Media { get; private set; } = null!;
@@ -31,6 +32,7 @@ public partial class App : Application
     private static bool SnapshotEnglish, SnapshotDemo;
     public static GpuSensors Gpu { get; private set; } = new();
     public static GammaService Gamma { get; } = new();
+    public static BatteryService Battery { get; } = new();
     private readonly System.Windows.Threading.DispatcherTimer _gammaTimer = new() { Interval = TimeSpan.FromSeconds(10) };
     public static IslandWindow? Island { get; private set; }
     public new static App Current => (App)Application.Current;
@@ -186,8 +188,9 @@ public partial class App : Application
         Task.Run(Autostart.RemoveLegacy);
         if (SettingsStore.Current.Autostart && AppPaths.IsRunningInstalled)
             Task.Run(() => Autostart.Enable(AppPaths.CurrentExe));
-        // Keep the tray icon visible next to the clock instead of the hidden-icons flyout
-        _ = TrayController.PromoteIcon();
+        // Mouse and gamepad battery next to the clock
+        _batteryTray = new BatteryTray(Battery);
+        Battery.Start();
 
         // Release spare memory right after startup
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
@@ -217,7 +220,8 @@ public partial class App : Application
             Rgb = new RgbService();
             await Controls.InitAsync();
             Weather.Start();
-            if (!SnapshotDemo) await Media.InitAsync(); // --demo: screenshots without your own music
+            Battery.Start();
+        if (!SnapshotDemo) await Media.InitAsync(); // --demo: screenshots without your own music
             await Task.Delay(2500);
             var w = new IslandWindow(snapshot: true) { Left = -6000, Top = -6000 };
             w.Show();
@@ -263,8 +267,11 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = new TrayController();
         _tray.Create();
+        RefreshBatteryTray();
         Island?.Expand("settings");
     }
+
+    public void RefreshBatteryTray() => _batteryTray?.Refresh();
 
     public void ShowIsland()
     {
@@ -341,6 +348,8 @@ public partial class App : Application
         {
             Island?.Close();
             _tray?.Dispose();
+            _batteryTray?.Dispose();
+            Battery.Dispose();
             _messages?.Dispose();
             Audio?.Dispose();
             Monitors?.Dispose();

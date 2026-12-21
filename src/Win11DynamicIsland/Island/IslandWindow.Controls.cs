@@ -260,6 +260,9 @@ public partial class IslandWindow
             RgbSwatches.Children.Add(b);
         }
 
+        var preset = RgbPalette.Prepend(s.Accent).Contains(s.RgbColor, StringComparer.OrdinalIgnoreCase);
+        RgbSwatches.Children.Add(WheelSwatch(s.RgbOn && !s.RgbScreen && !preset));
+
         BuildScreenPick();
 
         RgbDevices.Children.Clear();
@@ -371,12 +374,20 @@ public partial class IslandWindow
             App.Rgb.StartScreenSync(ids, Math.Clamp(s.RgbBrightness, 0, 100) / 100.0, () => SettingsStore.Current.RgbScreenDevice);
             return;
         }
-        var c = ThemeManager.ParseColor(s.RgbColor) ?? Colors.White;
-        var k = s.RgbOn ? Math.Clamp(s.RgbBrightness, 0, 100) / 100.0 : 0;
+        await SendRgbAsync(ThemeManager.ParseColor(s.RgbColor) ?? Colors.White, s.RgbOn);
+    }
+
+    /// <summary>Send one color to every enabled device at the current brightness; excluded devices go dark.</summary>
+    private async Task SendRgbAsync(Color c, bool on)
+    {
+        if (!App.Rgb.Connected) return;
+        var s = SettingsStore.Current;
+        App.Rgb.StopScreenSync();
+        var k = on ? Math.Clamp(s.RgbBrightness, 0, 100) / 100.0 : 0;
         byte R(byte v) => (byte)Math.Round(v * k);
-        var on = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
+        var lit = App.Rgb.Devices.Where(d => !s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
         var off = App.Rgb.Devices.Where(d => s.RgbExcluded.Contains(d.Name)).Select(d => d.Index).ToList();
-        await App.Rgb.SetColorAsync(on, R(c.R), R(c.G), R(c.B));
+        await App.Rgb.SetColorAsync(lit, R(c.R), R(c.G), R(c.B));
         if (off.Count > 0) await App.Rgb.SetColorAsync(off, 0, 0, 0);
     }
 

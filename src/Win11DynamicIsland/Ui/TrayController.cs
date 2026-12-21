@@ -32,25 +32,29 @@ public sealed class TrayController : IDisposable
             MenuActivation = H.NotifyIcon.Core.PopupActivationMode.RightClick,
             NoLeftClickDelay = true,
         };
-        _icon.TrayLeftMouseUp += (_, _) =>
-        {
-            if (App.Island == null) App.Current.OpenSettings();
-            else App.Island.ToggleExpand();
-        };
+        _icon.TrayLeftMouseUp += (_, _) => ToggleIsland();
         _icon.ForceCreate(false);
+        _ = SetPromoted(_icon.Id, false);
+    }
+
+    /// <summary>Left click on any of our tray icons.</summary>
+    public static void ToggleIsland()
+    {
+        if (App.Island == null) App.Current.OpenSettings();
+        else App.Island.ToggleExpand();
     }
 
     /// <summary>
-    /// Show the icon next to the clock rather than in the hidden-icons flyout.
-    /// Windows 11 keeps this per app in HKCU\Control Panel\NotifyIconSettings (IsPromoted);
+    /// Choose where a tray icon of ours lives: next to the clock (true) or in the hidden-icons flyout (false).
+    /// Windows 11 keeps this per icon in HKCU\Control Panel\NotifyIconSettings (IsPromoted);
     /// Explorer creates the entry a moment after the icon first appears, so retry for a while.
     /// </summary>
-    public static async Task PromoteIcon()
+    public static async Task SetPromoted(Guid id, bool promoted)
     {
-        var exe = AppPaths.CurrentExe;
-        for (var attempt = 0; attempt < 10; attempt++)
+        var want = promoted ? 1 : 0;
+        for (var attempt = 0; attempt < 15; attempt++)
         {
-            await Task.Delay(3000);
+            await Task.Delay(attempt == 0 ? 500 : 2000);
             try
             {
                 using var root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings");
@@ -58,20 +62,20 @@ public sealed class TrayController : IDisposable
                 foreach (var name in root.GetSubKeyNames())
                 {
                     using var k = root.OpenSubKey(name, writable: true);
-                    if (k?.GetValue("ExecutablePath") is not string path) continue;
-                    if (!string.Equals(Path.GetFullPath(path), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) continue;
-                    if (k.GetValue("IsPromoted") is int v && v == 1) return;
-                    k.SetValue("IsPromoted", 1, Microsoft.Win32.RegistryValueKind.DWord);
-                    Log.Info("Tray icon pinned next to the clock");
+                    if (k?.GetValue("IconGuid") is not string guid || !Guid.TryParse(guid, out var g) || g != id) continue;
+                    if (k.GetValue("IsPromoted") is int v && v == want) return;
+                    k.SetValue("IsPromoted", want, Microsoft.Win32.RegistryValueKind.DWord);
+                    Log.Info(promoted ? "Battery icon placed next to the clock" : "Tray icon moved to the hidden-icons flyout");
                     return;
                 }
             }
             catch (Exception ex)
             {
-                Log.Warn("Tray icon promotion: " + ex.Message);
+                Log.Warn("Tray icon placement: " + ex.Message);
                 return;
             }
         }
+        Log.Warn("Tray icon placement: Windows did not register the icon");
     }
     public void Notify(string title, string text)
     {

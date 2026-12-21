@@ -91,9 +91,17 @@ public partial class IslandWindow : Window
             UpdateMedia();
         };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Reposition, DispatcherPriority.Background);
+        Wheel.Picking += Wheel_Picking;
+        Wheel.Picked += Wheel_Picked;
         Deactivated += (_, _) => { if (_expanded) Collapse(); };
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.Escape && _wheelOpen)
+            {
+                CloseWheel();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape && _outputOpen)
             {
                 CloseOutputPanel();
@@ -119,6 +127,8 @@ public partial class IslandWindow : Window
 
         App.Weather.Changed += UpdateWeather;
         App.Media.Changed += UpdateMedia;
+        App.Battery.Updated += OnBatteryUpdated;
+        UpdateBattery();
         SettingsStore.Changed += OnSettingsChanged;
 
         Closed += (_, _) =>
@@ -127,6 +137,7 @@ public partial class IslandWindow : Window
             if (_animating) CompositionTarget.Rendering -= OnRendering;
             App.Weather.Changed -= UpdateWeather;
             App.Media.Changed -= UpdateMedia;
+            App.Battery.Updated -= OnBatteryUpdated;
             SettingsStore.Changed -= OnSettingsChanged;
             _frostTimer.Stop();
         };
@@ -446,6 +457,11 @@ public partial class IslandWindow : Window
             await Task.Delay(tab is "music" or "light" or "system" ? 3000 : 400);
             Save(Path.Combine(dir, name + ".png"));
         }
+        Expand("light");
+        OpenWheel();
+        await Task.Delay(400);
+        Save(Path.Combine(dir, "4b-wheel.png"));
+        CloseWheel(showTab: false);
         Expand("home");
         OpenOutputPanel();
         await Task.Delay(400);
@@ -521,6 +537,7 @@ public partial class IslandWindow : Window
         _expanded = false;
         ShowPower(false);
         if (_outputOpen) CloseOutputPanel();
+        CloseWheel();
         ApplyCapsuleBackground();
         _frostTimer.Interval = TimeSpan.FromMilliseconds(500);
         Native.AddExStyle(_hwnd, Native.WS_EX_NOACTIVATE);
@@ -594,6 +611,7 @@ public partial class IslandWindow : Window
     {
         if (HomeTab == null) return; // InitializeComponent is still running
         if (_outputOpen) { _outputOpen = false; OutputPanel.Visibility = Visibility.Collapsed; }
+        CloseWheel(showTab: false);
         ShowTab((string)((RadioButton)sender).Tag);
     }
 
@@ -1366,6 +1384,7 @@ public partial class IslandWindow : Window
         SetWeather.IsChecked = s.WeatherEnabled;
         SetLyrics.IsChecked = s.LyricsEnabled;
         SetDesktopBin.IsChecked = !s.HideDesktopBin;
+        SetBattery.IsChecked = s.BatteryTray;
         LangRu.IsChecked = s.Language != "en";
         LangEn.IsChecked = s.Language == "en";
         if (AdminSetup.Done) { AdminButton.Content = Loc.T("Повторить настройку"); AdminText.Text = Loc.T("Сделано: глубокое затемнение, FPS и OpenRGB с полными правами включены."); }

@@ -32,7 +32,7 @@ The interface is available in **Russian and English** (Settings → Language).
 - **Settings:** autostart, weather, lyrics, language, desktop recycle bin icon, city, accent color, one-time administrator setup and a Data screen (what is stored, where the app goes online, "Delete all data").
 
 **Taskbar**
-- Mouse and gamepad battery just left of the tray, two short lines in the style of the clock (our own window on top of the taskbar, no injection); orange glyph while charging, red at 20% and below. Read-only HID: Attack Shark mice (receiver `1D57`) and DualSense. Over Bluetooth the DualSense reports its battery only after Steam or PS Accessories has switched it to full reports. Can be turned off in Settings.
+- Mouse and gamepad battery just left of the tray, one block per device in the style of the clock (our own window on top of the taskbar, no injection); orange glyph while charging, red at 20% and below. Read-only HID: Attack Shark mice (receiver `1D57`) and DualSense. Over Bluetooth the DualSense reports its battery only after Steam or PS Accessories has switched it to full reports. Can be turned off in Settings.
 - The app's own icon stays in the hidden-icons flyout.
 
 **Safety**

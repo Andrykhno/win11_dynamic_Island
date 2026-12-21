@@ -9,7 +9,7 @@ using Win11DynamicIsland.Services;
 namespace Win11DynamicIsland.Ui;
 
 /// <summary>
-/// Mouse and gamepad battery on the taskbar, just left of the tray: two short lines like the time and the date.
+/// Mouse and gamepad battery on the taskbar, just left of the tray: one block per device, in the style of the clock.
 /// Tray icons are limited to 16x16 pixels and take a wide cell each, so this is our own small transparent window.
 /// It is owned by the taskbar window, which keeps it above the taskbar without touching explorer.exe.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class BatteryLabel : IDisposable
     private readonly BatteryService _service;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private Window? _window;
-    private Grid? _grid;
+    private StackPanel? _blocks;
     private IntPtr _hwnd, _taskbar;
     private (BatteryLevel? Mouse, BatteryLevel? Gamepad, bool Light)? _shown;
     private (int X, int Y) _position;
@@ -77,9 +77,7 @@ public sealed class BatteryLabel : IDisposable
     private void Create(IntPtr taskbar)
     {
         _taskbar = taskbar;
-        _grid = new Grid { VerticalAlignment = VerticalAlignment.Center };
-        _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _blocks = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         _window = new Window
         {
             Title = "Dynamic Island battery",
@@ -94,7 +92,7 @@ public sealed class BatteryLabel : IDisposable
             UseLayoutRounding = true,
             Left = -10000,
             Top = -10000,
-            Content = new Border { Padding = new Thickness(6, 4, 6, 4), Child = _grid },
+            Content = new Border { Padding = new Thickness(0, 6, 0, 6), Child = _blocks },
         };
         TextOptions.SetTextRenderingMode(_window, TextRenderingMode.Grayscale); // like the clock
         _window.MouseLeftButtonUp += (_, _) => TrayController.ToggleIsland();
@@ -105,20 +103,16 @@ public sealed class BatteryLabel : IDisposable
 
     private void Build(BatteryLevel? mouse, BatteryLevel? gamepad, bool light)
     {
-        _grid!.Children.Clear();
-        _grid.RowDefinitions.Clear();
-        AddRow("\uE962", mouse, light);
-        AddRow("\uE7FC", gamepad, light);
+        _blocks!.Children.Clear();
+        AddBlock("\uE962", mouse, light);
+        AddBlock("\uE7FC", gamepad, light);
         _window!.UpdateLayout();
         _position = default;
     }
 
-    private void AddRow(string glyph, BatteryLevel? level, bool light)
+    private void AddBlock(string glyph, BatteryLevel? level, bool light)
     {
         if (level == null) return;
-        var row = _grid!.RowDefinitions.Count;
-        _grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(16) });
-
         var color = light ? Color.FromRgb(0x1A, 0x1A, 0x1A) : Colors.White;
         if (level.Percent <= 20 && !level.Charging) color = light ? Color.FromRgb(0xC4, 0x2B, 0x1C) : Color.FromRgb(0xFF, 0x7B, 0x6B);
         var text = new SolidColorBrush(color);
@@ -128,9 +122,8 @@ public sealed class BatteryLabel : IDisposable
         {
             Text = glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-            FontSize = 13,
+            FontSize = 16, // the size of the tray icons
             Foreground = level.Charging ? accent : text,
-            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
         var value = new TextBlock
@@ -139,15 +132,13 @@ public sealed class BatteryLabel : IDisposable
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
             FontSize = 12, // the size of the clock
             Foreground = text,
-            Margin = new Thickness(5, 0, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(6, 0, 0, 1),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetRow(icon, row);
-        Grid.SetRow(value, row);
-        Grid.SetColumn(value, 1);
-        _grid.Children.Add(icon);
-        _grid.Children.Add(value);
+        var block = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
+        block.Children.Add(icon);
+        block.Children.Add(value);
+        _blocks!.Children.Add(block);
     }
 
     /// <summary>Right edge at the tray, vertically centered on the taskbar. In physical pixels.</summary>
@@ -172,7 +163,7 @@ public sealed class BatteryLabel : IDisposable
     {
         var w = _window;
         _window = null;
-        _grid = null;
+        _blocks = null;
         _hwnd = _taskbar = IntPtr.Zero;
         _shown = null;
         _position = default;
